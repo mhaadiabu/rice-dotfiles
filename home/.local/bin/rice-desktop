@@ -40,7 +40,7 @@ case "${1:-}" in
     # Decode first so a failed lookup cannot replace the clipboard with nothing.
     temporary=$(mktemp)
     trap 'rm -f -- "$temporary"' EXIT
-    printf '%s\n' "$2" | cliphist decode > "$temporary"
+    printf '%s' "$2" | cliphist decode > "$temporary"
     mime=$(file --brief --mime-type -- "$temporary")
     case "$mime" in
       text/*) mime='text/plain;charset=utf-8' ;;
