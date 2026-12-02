@@ -397,9 +397,14 @@ PanelWindow {
                     } else if (event.WorkspaceActivated?.focused) {
                         root.focusWorkspace(event.WorkspaceActivated.id);
                     }
-                    // Let Flameshot capture the popover, then release the live overlay.
-                    if (root.settingsMenu && event.WindowOpenedOrChanged?.window.app_id === "flameshot")
+                    // Flameshot has already captured the desktop when its window opens.
+                    // Release every live popup so it cannot cover the editor or keep focus.
+                    const openedApp = (event.WindowOpenedOrChanged?.window.app_id || "").toLowerCase();
+                    if (openedApp === "flameshot" || openedApp === "org.flameshot.flameshot") {
                         root.settingsMenu = "";
+                        utilities.mode = "";
+                        spotlight.visible = false;
+                    }
                     dock.applyWindowEvent(event);
                     if (event.OverviewOpenedOrClosed) {
                         root.overviewOpen = event.OverviewOpenedOrClosed.is_open;
@@ -470,6 +475,7 @@ RiceUtilities {
 }
 
 RiceSpotlight {
+    id: spotlight
     theme: appearanceTheme
     utilities: utilities
     windows: dock.windows
