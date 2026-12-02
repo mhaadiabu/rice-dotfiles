@@ -31,6 +31,19 @@ For Dolphin, set the qt6ct palette path to
 Set Dolphin as the file manager with
 `xdg-mime default org.kde.dolphin.desktop inode/directory`.
 
+## Clipboard
+
+`Mod+V` opens history. Selecting an entry copies it back; use `Ctrl+V` in
+its destination to paste. Text and image watchers capture both formats when an
+app offers both. Restored entries use an explicit MIME type so images stay images.
+This requires `cliphist`, `wl-clipboard`, and `file`.
+
+After updating existing installations, copy both `rice-clipboard*.service` units
+and `rice-desktop` from `home/` into your home directory, then run
+`systemctl --user daemon-reload` and
+`systemctl --user restart rice-clipboard.service rice-clipboard-images.service`.
+The installer skips existing files.
+
 ## Emoji picker
 
 `Mod+.` opens it, and so does the Emoji command in Spotlight. It stays open
