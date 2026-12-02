@@ -36,6 +36,10 @@ Set Dolphin as the file manager with
 `Mod+V` opens history. Selecting an entry copies it back; use `Ctrl+V` in
 its destination to paste. Text and image watchers capture both formats when an
 app offers both. Restored entries use an explicit MIME type so images stay images.
+Images show inline previews with their format, dimensions, and size. Text, links,
+and copied file paths have separate labels, and the search includes type labels.
+Previews are cached privately under `$XDG_CACHE_HOME/rice/clipboard` (default
+`~/.cache/rice/clipboard`); reopening history removes previews of deleted entries.
 This requires `cliphist`, `wl-clipboard`, and `file`.
 
 After updating existing installations, copy both `rice-clipboard*.service` units
