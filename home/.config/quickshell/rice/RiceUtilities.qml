@@ -72,7 +72,7 @@ PanelWindow {
         property string requestedMode: ""
         onStarted: requestedMode = panel.mode
         command: panel.mode === "wallpaper" ? ["python3", Quickshell.shellPath("wallpapers.py")]
-            : ["sh", "-c", "command -v cliphist >/dev/null && cliphist list"]
+            : ["python3", Quickshell.shellPath("clipboard-history.py")]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (reader.requestedMode !== panel.mode) return;
@@ -80,12 +80,8 @@ PanelWindow {
                     try { panel.items = JSON.parse(text); }
                     catch (error) { console.warn("Could not read wallpapers:", error); }
                 } else if (panel.mode === "clipboard") {
-                    const history = [];
-                    for (const line of text.split("\n")) {
-                        const tab = line.indexOf("\t");
-                        if (tab >= 0) history.push({ id: line.slice(0, tab), name: line.slice(tab + 1) });
-                    }
-                    panel.items = history;
+                    try { panel.items = JSON.parse(text); }
+                    catch (error) { console.warn("Could not read clipboard:", error); }
                 }
             }
         }
@@ -310,12 +306,12 @@ PanelWindow {
                 visible: !panel.confirmPower
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                readonly property int rowHeight: panel.mode === "wallpaper" ? 70 : (panel.mode === "power" ? 44 : 38)
+                readonly property int rowHeight: panel.mode === "wallpaper" ? 70 : (panel.mode === "power" ? 44 : 68)
                 implicitHeight: Math.min(350, Math.max(count, 1) * rowHeight)
                 clip: true
                 model: panel.mode === "power"
                     ? panel.powerActions
-                    : panel.items.filter(item => item.name.toLowerCase().includes(search.text.trim().toLowerCase()))
+                    : panel.items.filter(item => [item.name, item.kind || "", item.detail || ""].join(" ").toLowerCase().includes(search.text.trim().toLowerCase()))
                 ScrollBar.vertical: ScrollBar {
                     palette.mid: panel.theme.outline
                     palette.dark: panel.theme.ink
@@ -379,18 +375,31 @@ PanelWindow {
                                 sourceSize.width: 164
                                 sourceSize.height: 104
                                 asynchronous: true
-                                fillMode: Image.PreserveAspectCrop
+                                fillMode: panel.mode === "clipboard" ? Image.PreserveAspectFit : Image.PreserveAspectCrop
                             }
                         }
 
-                        Text {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            text: modelData.name
-                            elide: Text.ElideRight
-                            color: panel.theme.ink
-                            font.family: panel.face
-                            font.pixelSize: 14
-                            font.weight: Font.Medium
+                            spacing: 3
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.name
+                                elide: Text.ElideRight
+                                color: panel.theme.ink
+                                font.family: panel.face
+                                font.pixelSize: 14
+                                font.weight: Font.Medium
+                            }
+                            Text {
+                                visible: panel.mode === "clipboard"
+                                Layout.fillWidth: true
+                                text: [modelData.kind || "Text", modelData.detail || ""].filter(Boolean).join(" · ")
+                                elide: Text.ElideRight
+                                color: panel.theme.muted
+                                font.family: panel.face
+                                font.pixelSize: 12
+                            }
                         }
 
                         // Hotkey badge (e.g. L, S, E, R, P)
