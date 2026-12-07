@@ -1,31 +1,27 @@
 #!/bin/sh
+# Start, stop or copy the password of the NetworkManager hotspot profile.
 set -eu
 device=$1
 profile='Rice Hotspot'
 
-active_hotspot() {
-    uuid=$(nmcli -g GENERAL.CON-UUID device show "$device")
-    [ -n "$uuid" ]
-    [ "$(nmcli -g 802-11-wireless.mode connection show uuid "$uuid")" = ap ]
-    printf '%s\n' "$uuid"
+profile_exists() {
+    nmcli -t -f NAME connection show | grep -Fxq "$profile"
 }
 
 case "$2" in
     on)
-        if nmcli connection show id "$profile" >/dev/null 2>&1; then
+        if profile_exists; then
             nmcli -w 20 connection up id "$profile" ifname "$device"
         else
-            nmcli -w 20 device wifi hotspot ifname "$device" con-name "$profile" ssid "$(hostname -s) Hotspot"
+            nmcli -w 20 device wifi hotspot ifname "$device" con-name "$profile" ssid "$(uname -n) Hotspot"
         fi
         ;;
     off)
-        uuid=$(active_hotspot)
-        nmcli -w 10 connection down uuid "$uuid"
+        nmcli -w 10 connection down id "$profile"
         ;;
     copy)
-        uuid=$(active_hotspot)
-        password=$(nmcli --show-secrets -g 802-11-wireless-security.psk connection show uuid "$uuid")
-        [ -n "$password" ]
-        printf '%s' "$password" | wl-copy --trim-newline >/dev/null 2>&1
+        psk=$(nmcli --show-secrets -g 802-11-wireless-security.psk connection show id "$profile")
+        [ -n "$psk" ]
+        printf '%s' "$psk" | wl-copy --trim-newline >/dev/null 2>&1
         ;;
 esac

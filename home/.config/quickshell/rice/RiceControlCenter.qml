@@ -22,10 +22,11 @@ FocusScope {
     property var outputs: []
     property string feedback: ""
     readonly property BluetoothAdapter bluetooth: Bluetooth.defaultAdapter
-    readonly property bool hotspot: wifiDevice?.mode === WifiDeviceMode.AccessPoint
+    property bool hotspot: false
     readonly property string networkName: wifiDevice?.networks.values.find(network => network.connected)?.name ?? ""
     signal toggleDnd()
     signal openWifi()
+    signal openPower()
 
     implicitWidth: soundOnly ? 282 : 326
     implicitHeight: contents.implicitHeight + theme.panelPadding * 2
@@ -52,12 +53,13 @@ FocusScope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const values = text.trim().split("|");
-                if (values.length !== 4) return;
+                if (values.length !== 5) return;
                 if (!setBrightness.running && center.pendingBrightness < 0)
                     center.brightness = values[0] ? Number(values[0]) : -1;
                 if (!appearance.running && values[1]) center.theme.dark = values[1] !== "'prefer-light'";
                 center.recording = values[2] === "1";
                 center.motionEnabled = values[3] !== "false";
+                center.hotspot = values[4] === "1";
             }
         }
     }
@@ -148,6 +150,7 @@ FocusScope {
         property string glyph
         property string detail
         property bool active: false
+        signal iconClicked()
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         implicitHeight: 56
@@ -179,6 +182,14 @@ FocusScope {
                     height: 16
                     glyph: tileButton.glyph
                     tint: tileButton.active ? "white" : center.theme.ink
+                }
+                // Clicking the icon runs the tile's own action; the rest of the tile may open details.
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: tileButton.enabled
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: tileButton.iconClicked()
                 }
             }
 
@@ -283,7 +294,26 @@ FocusScope {
                     text: "Control Center"
                     font.pixelSize: 15
                 }
-                TextButton { text: "Wi-Fi networks"; onClicked: center.openWifi() }
+                Button {
+                    id: powerButton
+                    implicitWidth: 28
+                    implicitHeight: 26
+                    padding: 0
+                    hoverEnabled: true
+                    Accessible.name: "Power"
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    background: Rectangle {
+                        radius: center.theme.radiusControl
+                        color: powerButton.hovered || powerButton.visualFocus ? center.theme.hover : "transparent"
+                        border.width: powerButton.visualFocus ? 1 : 0
+                        border.color: center.theme.accent
+                    }
+                    contentItem: RiceBarGlyph {
+                        glyph: "power"
+                        ink: center.theme.ink
+                    }
+                    onClicked: center.openPower()
+                }
             }
 
             GridLayout {
@@ -299,7 +329,8 @@ FocusScope {
                     enabled: center.wifiDevice !== null && Networking.wifiHardwareEnabled && !hotspotAction.running
                     active: Networking.wifiEnabled && Networking.wifiHardwareEnabled
                     detail: active ? center.networkName || "On" : enabled ? "Off" : "Unavailable"
-                    onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+                    onClicked: center.openWifi()
+                    onIconClicked: Networking.wifiEnabled = !Networking.wifiEnabled
                 }
                 Tile {
                     text: "Bluetooth"

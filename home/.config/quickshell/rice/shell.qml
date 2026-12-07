@@ -332,6 +332,10 @@ PanelWindow {
                 dnd: preferences.dnd
                 onToggleDnd: preferences.dnd = !preferences.dnd
                 onOpenWifi: root.settingsMenu = "wifi"
+                onOpenPower: {
+                    root.settingsMenu = "";
+                    Qt.callLater(() => utilities.toggle("power"));
+                }
                 soundOnly: root.settingsMenu === "sound"
                 visible: root.settingsMenu === "controls" || root.settingsMenu === "sound"
             }

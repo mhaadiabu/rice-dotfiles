@@ -112,6 +112,12 @@ Canvas {
             pill(1.6, 3, 13.8, 11);
             line([[3.7, 8.7], [6, 8.7], [7.5, 5.9], [9.5, 11.3], [11.2, 8.7], [13.2, 8.7]]);
             break;
+        case "power":
+            ctx.beginPath();
+            ctx.arc(8.5, 9, 5.6, -Math.PI / 3, (Math.PI * 4) / 3);
+            ctx.stroke();
+            line([[8.5, 2.1], [8.5, 8.3]]);
+            break;
         case "hotspot":
             ctx.save();
             ctx.translate(8.5, 8.5);

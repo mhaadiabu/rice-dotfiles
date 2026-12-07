@@ -110,7 +110,7 @@ PanelWindow {
         revealOrigin: Item.Center
         anchors.centerIn: parent
         width: Math.min(parent.width - 40, panel.mode === "power" ? 330 : 550)
-        height: Math.min(parent.height - 52, body.implicitHeight + 28)
+        height: Math.min(parent.height - 52, body.implicitHeight + 32)
         color: panel.theme.surface
         radius: panel.theme.radiusPanel
         border.width: 1
