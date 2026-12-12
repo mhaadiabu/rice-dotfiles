@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Enlarge installed Apple bitmap emoji locally. Re-run after a font update."""
+from pathlib import Path
+import struct
+
+source = Path("/usr/share/fonts/apple-color-emoji/apple-color-emoji.ttf")
+target = Path.home() / ".local/share/fonts/rice/apple-color-emoji.ttf"
+data = bytearray(source.read_bytes())
+tables = {}
+for i in range(struct.unpack_from(">H", data, 4)[0]):
+    record = 12 + i * 16
+    name, _, offset, length = struct.unpack_from(">4sIII", data, record)
+    tables[name] = record, offset, length
+
+# A smaller nominal pixels-per-em makes the same bitmap occupy more of the line.
+record, start, length = tables[b"CBLC"]
+version, count = struct.unpack_from(">II", data, start)
+if version != 0x30000 or not 0 < count <= (length - 8) // 48:
+    raise SystemExit("Unsupported bitmap strike directory")
+for i in range(count):
+    pos = start + 8 + i * 48 + 44
+    for axis in (pos, pos + 1):
+        data[axis] = round(data[axis] / 1.16)
+
+def checksum(block):
+    return sum(word for word, in struct.iter_unpack(">I", block)) & 0xffffffff
+
+struct.pack_into(">I", data, record + 4, checksum(data[start:start + ((length + 3) & ~3)]))
+adjustment = tables[b"head"][1] + 8
+struct.pack_into(">I", data, adjustment, 0)
+struct.pack_into(">I", data, adjustment, (0xb1b0afba - checksum(data)) & 0xffffffff)
+target.parent.mkdir(parents=True, exist_ok=True)
+temporary = target.with_suffix(".tmp")
+temporary.write_bytes(data)
+temporary.replace(target)
+
+# Otherwise fontconfig sometimes picks an exact-size strike from the original.
+config = Path.home() / ".config/fontconfig/conf.d/49-rice-emoji.conf"
+config.parent.mkdir(parents=True, exist_ok=True)
+config.write_text(f"""<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <selectfont><rejectfont><glob>{source}</glob></rejectfont></selectfont>
+</fontconfig>
+""")
