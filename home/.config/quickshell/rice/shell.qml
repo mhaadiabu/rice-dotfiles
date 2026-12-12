@@ -337,6 +337,7 @@ PanelWindow {
 
     RiceNotifications {
         id: notificationCenter
+        onCloseRequested: root.settingsMenu = ""
         bar: root
         host: menuLayer
         trigger: clockButton

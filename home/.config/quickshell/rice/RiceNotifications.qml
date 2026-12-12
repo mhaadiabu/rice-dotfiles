@@ -16,6 +16,7 @@ Scope {
     required property Item host
     required property bool motionEnabled
     required property bool shown
+    signal closeRequested()
     property bool dnd: false
     onDndChanged: {
         if (!dnd) return;
@@ -323,7 +324,7 @@ Scope {
                 Text {
                     Layout.fillWidth: true
                     visible: text.length > 0
-                    text: card.message
+                    text: card.message.trim()
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     maximumLineCount: 3
@@ -343,6 +344,10 @@ Scope {
                         model: card.actions
                         SmallButton {
                             id: action
+                            leftPadding: 12
+                            rightPadding: 12
+                            topPadding: 5
+                            bottomPadding: 5
                             required property var modelData
                             readonly property bool primary: modelData.identifier === "default"
                             text: primary ? "Open" : center.readableText(modelData.text) || "Open"
@@ -376,8 +381,8 @@ Scope {
         visible: center.shown
         x: Math.round(center.trigger.x + (center.trigger.width - width) / 2)
         y: center.theme.popoverTop
-        width: Math.min(348, parent.width)
-        height: Math.min(488, parent.height - 16)
+        width: Math.min(368, parent.width - 2 * center.theme.popoverSide)
+        height: Math.min(parent.height - 16, 544, stack.implicitHeight + 2 * center.theme.panelPadding)
 
         onVisibleChanged: {
             if (!visible) return;
@@ -393,10 +398,12 @@ Scope {
             anchors.fill: parent
             color: center.theme.surface
             radius: center.theme.radiusPanel
+            border.color: center.theme.line
             revealOrigin: Item.Top
             motionEnabled: center.motionEnabled
 
             ColumnLayout {
+                id: stack
                 anchors.fill: parent
                 anchors.margins: center.theme.panelPadding
                 spacing: center.theme.gap
@@ -408,7 +415,7 @@ Scope {
                         text: "Notifications"
                         color: center.theme.ink
                         font.family: center.face
-                        font.pixelSize: 17
+                        font.pixelSize: 16
                         font.weight: Font.DemiBold
                     }
                     SmallButton {
@@ -421,11 +428,13 @@ Scope {
                 Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.preferredHeight: notices.count ? cards.implicitHeight : 68
+                    Layout.minimumHeight: 0
                     clip: true
                     Flickable {
                         id: feed
                         anchors.fill: parent
-                        anchors.rightMargin: 7
+                        anchors.rightMargin: contentHeight > height ? 7 : 0
                         clip: true
                         contentWidth: width
                         contentHeight: cards.implicitHeight
@@ -438,7 +447,7 @@ Scope {
                         Column {
                             id: cards
                             width: feed.width
-                            spacing: 6
+                            spacing: 8
 
                             Repeater {
                                 id: notices
@@ -501,7 +510,7 @@ Scope {
                         SmallButton {
                             text: "Open Calendar"
                             onClicked: {
-                                popup.visible = false;
+                                center.closeRequested();
                                 Quickshell.execDetached(["gtk-launch", "rice-calendar"]);
                             }
                         }
@@ -524,7 +533,7 @@ Scope {
                     MonthGrid {
                         id: calendar
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 126
+                        Layout.preferredHeight: 150
                         month: center.today.getMonth()
                         year: center.today.getFullYear()
                         spacing: 0
@@ -534,17 +543,17 @@ Scope {
                             readonly property bool today: model.today
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: 20
-                                height: 20
-                                radius: 10
+                                width: 24
+                                height: 24
+                                radius: 12
                                 visible: cell.today
-                                color: center.theme.ink
+                                color: center.theme.accent
                             }
                             Text {
                                 anchors.centerIn: parent
                                 opacity: cell.today || cell.model.month === calendar.month ? 1 : 0.68
                                 text: cell.model.day
-                                color: cell.today ? center.theme.inverseInk : cell.model.month === calendar.month ? center.theme.ink : center.theme.muted
+                                color: cell.today ? "white" : cell.model.month === calendar.month ? center.theme.ink : center.theme.muted
                                 font.family: center.face
                                 font.pixelSize: 12
                             }
@@ -581,6 +590,7 @@ Scope {
 
         NoticeCard {
             id: banner
+            cornerRadius: 20
             anchors.fill: parent
             notice: center.bannerNotice
             showActions: false
