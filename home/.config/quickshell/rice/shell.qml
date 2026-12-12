@@ -23,7 +23,7 @@ PanelWindow {
         right: true
     }
 
-    implicitHeight: 38
+    implicitHeight: 34
     color: "transparent"
 
     // Palette
@@ -34,7 +34,7 @@ PanelWindow {
     readonly property color fg: "#d4d4d4"
     readonly property color fgMuted: "#8a8a8a"
     readonly property color accent: "#6ea8fe"
-    readonly property string face: "Aptos Narrow"
+    readonly property string face: "Inter"
 
     readonly property UPowerDevice battery: UPower.displayDevice
     readonly property bool batteryPresent: battery.ready && battery.isPresent
@@ -84,8 +84,8 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: "#80000000" }
-            GradientStop { position: 0.55; color: "#60000000" }
+            GradientStop { position: 0; color: "#a6000000" }
+            GradientStop { position: 0.62; color: "#85000000" }
             GradientStop { position: 1; color: "transparent" }
         }
 
@@ -112,17 +112,15 @@ PanelWindow {
                 }
             }
 
-            Row {
+            Text {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 7
-                Text {
-                    text: root.focusedTitle
-                    width: Math.min(implicitWidth, 320)
-                    elide: Text.ElideRight
-                    color: "white"
-                    font.family: root.face
-                    font.pixelSize: 12
-                }
+                text: root.focusedTitle
+                width: Math.min(implicitWidth, 320)
+                elide: Text.ElideRight
+                color: root.fgStrong
+                font.family: root.face
+                font.pixelSize: 12
+                font.weight: Font.Medium
             }
         }
 
@@ -135,7 +133,7 @@ PanelWindow {
             topPadding: 0
             bottomPadding: 0
             hoverEnabled: true
-            Accessible.name: "Notification Center, " + Qt.formatDateTime(clock.date, "ddd MMM d, HH:mm")
+            Accessible.name: "Notification Center, " + Qt.formatDateTime(clock.date, "ddd, MMM d, HH:mm")
 
             onClicked: root.openSettings("notifications")
 
@@ -161,7 +159,7 @@ PanelWindow {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(clock.date, "ddd MMM d")
+                    text: Qt.formatDateTime(clock.date, "ddd, MMM d")
                     color: "#e6ffffff"
                     font.family: root.face
                     font.pixelSize: 12
@@ -187,38 +185,33 @@ PanelWindow {
                 Row {
                     id: sysChipRow
                     anchors.centerIn: parent
-                    spacing: 5
+                    spacing: 9
 
-                    RiceBarGlyph {
-                        glyph: "activity"
-                        width: implicitWidth
-                        height: implicitHeight
-                        anchors.verticalCenter: parent.verticalCenter
+                    component Metric: Row {
+                        required property string label
+                        required property int value
+                        required property int warning
+                        spacing: 4
+
+                        Text {
+                            anchors.baseline: reading.baseline
+                            text: parent.label
+                            color: "#ceffffff"
+                            font { family: root.face; pixelSize: 10; weight: Font.DemiBold }
+                        }
+                        Text {
+                            id: reading
+                            text: parent.value + "%"
+                            color: parent.value > parent.warning ? "#ff9d95" : root.fgStrong
+                            font { family: root.face; pixelSize: 12; features: { "tnum": 1 } }
+                            // Reserve room for two digits so polling doesn't shift the labels.
+                            width: Math.max(implicitWidth, sample.advanceWidth)
+                            TextMetrics { id: sample; font: reading.font; text: "00%" }
+                        }
                     }
 
-                    Text {
-                        text: "CPU " + root.cpuPercent + "%"
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: root.cpuPercent > 80 ? "#ff6969" : root.fgStrong
-                        font.family: root.face
-                        font.pixelSize: 12
-                    }
-
-                    Rectangle {
-                        width: 3
-                        height: 3
-                        radius: 1.5
-                        color: "#80ffffff"
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: "RAM " + root.memPercent + "%"
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: root.memPercent > 85 ? "#ff6969" : root.fgStrong
-                        font.family: root.face
-                        font.pixelSize: 12
-                    }
+                    Metric { label: "CPU"; value: root.cpuPercent; warning: 80 }
+                    Metric { label: "RAM"; value: root.memPercent; warning: 85 }
                 }
 
                 MouseArea {
