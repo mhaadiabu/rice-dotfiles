@@ -28,7 +28,7 @@ FocusScope {
     signal openWifi()
     signal openPower()
 
-    implicitWidth: soundOnly ? 282 : 326
+    implicitWidth: soundOnly ? 300 : 368
     implicitHeight: contents.implicitHeight + theme.panelPadding * 2
     property bool motionEnabled: true
 
@@ -150,6 +150,7 @@ FocusScope {
         property string glyph
         property string detail
         property bool active: false
+        property bool separateIconAction: false
         signal iconClicked()
         Layout.fillWidth: true
         Layout.preferredWidth: 1
@@ -158,17 +159,18 @@ FocusScope {
         padding: 10
         Accessible.name: text + ", " + detail
 
-        HoverHandler { enabled: tileButton.enabled; cursorShape: Qt.PointingHandCursor }
+        HoverHandler { enabled: tileButton.enabled && tileButton.separateIconAction; cursorShape: Qt.PointingHandCursor }
 
         background: Rectangle {
             radius: center.theme.radiusCard
             color: tileButton.hovered ? center.theme.hover : center.theme.tile
+            Behavior on color { enabled: center.motionEnabled; ColorAnimation { duration: 110 } }
             border.width: tileButton.visualFocus ? 1 : 0
             border.color: center.theme.accent
         }
 
         contentItem: RowLayout {
-            spacing: 10
+            spacing: 8
             opacity: tileButton.enabled ? 1 : 0.65
 
             Rectangle {
@@ -186,7 +188,7 @@ FocusScope {
                 // Clicking the icon runs the tile's own action; the rest of the tile may open details.
                 MouseArea {
                     anchors.fill: parent
-                    enabled: tileButton.enabled
+                    enabled: tileButton.enabled && tileButton.separateIconAction
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: tileButton.iconClicked()
@@ -208,7 +210,7 @@ FocusScope {
                     text: tileButton.detail
                     elide: Text.ElideRight
                     color: center.theme.muted
-                    font { family: center.face; pixelSize: 11 }
+                    font { family: center.face; pixelSize: 12 }
                 }
             }
         }
@@ -217,7 +219,7 @@ FocusScope {
     component LevelSlider: Slider {
         id: slider
         Layout.fillWidth: true
-        implicitHeight: 30
+        implicitHeight: 26
         padding: 3
         stepSize: 1
         to: 100
@@ -229,13 +231,13 @@ FocusScope {
             x: slider.leftPadding
             y: (slider.height - height) / 2
             width: slider.availableWidth
-            height: 22
-            radius: 11
+            height: 6
+            radius: height / 2
             color: center.theme.hover
             border.width: slider.visualFocus ? 1 : 0
             border.color: center.theme.accent
             Rectangle {
-                width: 19 + slider.visualPosition * Math.max(0, parent.width - 19)
+                width: slider.handle.x - slider.leftPadding + slider.handle.width / 2
                 height: parent.height
                 radius: parent.radius
                 color: slider.enabled ? center.theme.accent : center.theme.tile
@@ -245,8 +247,9 @@ FocusScope {
         handle: Rectangle {
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
             y: (slider.height - height) / 2
-            width: 19
-            height: 19
+            width: 16
+            height: width
+            border.color: "#26000000"
             radius: height / 2
             color: slider.pressed ? "#dceaff" : "#ffffff"
             opacity: slider.enabled ? 1 : 0.35
@@ -330,14 +333,15 @@ FocusScope {
                     active: Networking.wifiEnabled && Networking.wifiHardwareEnabled
                     detail: active ? center.networkName || "On" : enabled ? "Off" : "Unavailable"
                     onClicked: center.openWifi()
+                    separateIconAction: true
                     onIconClicked: Networking.wifiEnabled = !Networking.wifiEnabled
                 }
                 Tile {
                     text: "Bluetooth"
                     glyph: "bluetooth-active-symbolic"
-                    enabled: center.bluetooth !== null
+                    visible: center.bluetooth !== null
                     active: center.bluetooth?.enabled ?? false
-                    detail: !enabled ? "No adapter" : active ? "On" : "Off"
+                    detail: active ? "On" : "Off"
                     onClicked: center.bluetooth.enabled = !center.bluetooth.enabled
                 }
                 Tile {
@@ -357,7 +361,7 @@ FocusScope {
                     onClicked: center.toggleDnd()
                 }
                 Tile {
-                    Layout.columnSpan: 2
+                    Layout.columnSpan: center.bluetooth ? 2 : 1
                     text: "Appearance"
                     glyph: "appearance-symbolic"
                     active: center.theme.dark
@@ -381,13 +385,23 @@ FocusScope {
             RiceCard {
                 theme: center.theme
                 visible: !center.soundOnly
-                Label { text: "Brightness" }
+                RowLayout {
+                    Label { Layout.fillWidth: true; text: "Brightness" }
+                    Text {
+                        text: center.brightness < 0 ? "Unavailable" : center.brightness + "%"
+                        color: center.theme.muted
+                        font { family: center.face; pixelSize: 12 }
+                    }
+                }
                 RowLayout {
                     spacing: 8
-                    Glyph {
-                        Layout.preferredWidth: 17
-                        Layout.preferredHeight: 17
-                        glyph: "display-brightness-symbolic"
+                    Item {
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 28
+                        Glyph {
+                            anchors.centerIn: parent
+                            glyph: "display-brightness-symbolic"
+                        }
                     }
                     LevelSlider {
                         Accessible.name: "Brightness"

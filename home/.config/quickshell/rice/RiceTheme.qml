@@ -6,8 +6,8 @@ QtObject {
     property bool dark: true
 
     // Corner radii. Pills use height / 2 instead.
-    readonly property int radiusPanel: 24
-    readonly property int radiusCard: 14
+    readonly property int radiusPanel: 18
+    readonly property int radiusCard: 11
     readonly property int radiusControl: 9
     readonly property int radiusSmall: 6
 
@@ -19,16 +19,16 @@ QtObject {
     readonly property int popoverSide: 8
     readonly property int popoverTop: 6
 
-    readonly property color surface: dark ? "#fb22252a" : "#fbf4f5f8"
-    readonly property color card: dark ? "#2c2e33" : "#e7ebf1"
-    readonly property color tile: dark ? "#16ffffff" : "#0e192943"
-    readonly property color hover: dark ? "#25ffffff" : "#1d192943"
-    readonly property color selected: dark ? "#32ffffff" : "#29264877"
-    readonly property color line: dark ? "#28ffffff" : "#29253348"
+    readonly property color surface: dark ? "#fc19191b" : "#fbf4f5f8"
+    readonly property color card: dark ? "#262628" : "#e7ebf1"
+    readonly property color tile: dark ? "#10ffffff" : "#0e192943"
+    readonly property color hover: dark ? "#1effffff" : "#1d192943"
+    readonly property color selected: dark ? "#2bffffff" : "#29264877"
+    readonly property color line: dark ? "#20ffffff" : "#29253348"
     readonly property color outline: dark ? "#697481" : "#838e9e"
     readonly property color ink: dark ? "#f5f7fa" : "#17202d"
-    readonly property color secondary: dark ? "#d5dbe4" : "#394656"
-    readonly property color muted: dark ? "#b2bbc7" : "#515c6b"
+    readonly property color secondary: dark ? "#d8d8dc" : "#394656"
+    readonly property color muted: dark ? "#b4b4bc" : "#515c6b"
     readonly property color accent: dark ? "#297be2" : "#1765c8"
     readonly property color inverseInk: dark ? "#17202d" : "#ffffff"
     readonly property color error: dark ? "#ff9d95" : "#a52b24"
