@@ -8,6 +8,7 @@ PanelWindow {
     id: spotlight
 
     required property RiceTheme theme
+    required property bool motionEnabled
 
     required property string face
     required property var windows
@@ -51,12 +52,12 @@ PanelWindow {
     visible: false
 
     readonly property var commands: [
-        { name: "Search Files", location: "Command", command: "files", icon: "system-search" },
-        { name: "Switch Windows", location: "Command", command: "windows", icon: "preferences-system-windows" },
-        { name: "Emoji", location: "Command", command: "emoji", icon: "face-smile" },
-        { name: "Clipboard History", location: "Command", utility: "clipboard", icon: "edit-paste" },
-        { name: "Wallpapers", location: "Command", utility: "wallpaper", icon: "preferences-desktop-wallpaper" },
-        { name: "Power", location: "Command", utility: "power", icon: "system-shutdown" }
+        { name: "Search Files", location: "Command", command: "files", glyph: "search", tint: "#3478df" },
+        { name: "Switch Windows", location: "Command", command: "windows", glyph: "windows", tint: "#7356ce" },
+        { name: "Emoji", location: "Command", command: "emoji", glyph: "emoji", tint: "#c57416" },
+        { name: "Clipboard History", location: "Command", utility: "clipboard", glyph: "clipboard", tint: "#328479" },
+        { name: "Wallpapers", location: "Command", utility: "wallpaper", glyph: "wallpaper", tint: "#3979ac" },
+        { name: "Power", location: "Command", utility: "power", glyph: "power", tint: "#ce484e" }
     ]
 
     FileView {
@@ -365,6 +366,7 @@ PanelWindow {
 
     onVisibleChanged: {
         if (visible) {
+            surface.reveal();
             Qt.callLater(() => { if (visible) search.forceActiveFocus(); });
         } else {
             closeActions();
@@ -427,8 +429,10 @@ PanelWindow {
         TapHandler { onTapped: spotlight.visible = false }
     }
 
-    Rectangle {
+    RiceMenuSurface {
         id: surface
+        motionEnabled: spotlight.motionEnabled
+        revealOrigin: Item.Top
         width: Math.min(540, parent.width - 32)
         // The picker keeps a fixed height so it doesn't jump while filtering.
         readonly property int bodyHeight: spotlight.emojiMode ? spotlight.emojiCellHeight * 6
@@ -450,7 +454,7 @@ PanelWindow {
 
             Rectangle {
                 x: 7
-                y: 18
+                y: 21
                 width: 14
                 height: 14
                 radius: 7
@@ -461,7 +465,7 @@ PanelWindow {
 
             Rectangle {
                 x: 17
-                y: 31
+                y: 34
                 width: 9
                 height: 2
                 radius: 1
@@ -476,14 +480,14 @@ PanelWindow {
             anchors.leftMargin: 43
             anchors.right: parent.right
             anchors.rightMargin: 12
-            height: 52
+            height: 58
             visible: spotlight.actionTarget === null
             placeholderText: spotlight.emojiMode ? "Search emoji"
                 : spotlight.mode === "windows" ? "Search open windows"
                 : spotlight.mode === "files" ? "Search files" : "Search apps, files, and commands"
             Accessible.name: placeholderText
             font.family: spotlight.face
-            font.pixelSize: 21
+            font.pixelSize: 19
             color: spotlight.theme.ink
             placeholderTextColor: spotlight.theme.muted
             selectionColor: spotlight.theme.accent
@@ -529,8 +533,8 @@ PanelWindow {
             anchors.bottomMargin: 5
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.leftMargin: 6
-            anchors.rightMargin: 6
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
             visible: !spotlight.emojiMode && !spotlight.actionTarget && count > 0
             clip: true
             focus: false
@@ -547,44 +551,65 @@ PanelWindow {
                 radius: spotlight.theme.radiusControl
                 color: index === spotlight.selectedIndex ? spotlight.theme.selected : hit.containsMouse ? spotlight.theme.tile : "transparent"
 
-                Image {
+                Behavior on color {
+                    enabled: spotlight.motionEnabled
+                    ColorAnimation { duration: 85 }
+                }
+
+                Item {
+                    id: iconSlot
                     anchors.left: parent.left
                     anchors.leftMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 25
-                    height: 25
-                    source: {
-                        const icon = row.modelData.app?.icon || row.modelData.icon || (row.modelData.folder ? "folder" : "text-x-generic");
-                        return icon.startsWith("/") ? "file://" + icon : Quickshell.iconPath(icon);
+                    width: 28
+                    height: 28
+
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !!row.modelData.glyph
+                        radius: 9
+                        color: row.modelData.tint ?? "transparent"
+                        RiceBarGlyph {
+                            anchors.centerIn: parent
+                            glyph: row.modelData.glyph ?? ""
+                            ink: "white"
+                        }
                     }
-                    fillMode: Image.PreserveAspectFit
+                    Image {
+                        anchors.fill: parent
+                        source: {
+                            if (row.modelData.glyph) return "";
+                            const icon = row.modelData.app?.icon || (row.modelData.folder ? "folder" : "text-x-generic");
+                            return icon.startsWith("/") ? "file://" + icon : Quickshell.iconPath(icon);
+                        }
+                        fillMode: Image.PreserveAspectFit
+                    }
                 }
 
-                Column {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 46
+                Text {
+                    anchors.left: iconSlot.right
+                    anchors.leftMargin: 12
+                    anchors.right: detail.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: row.modelData.name
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: spotlight.theme.ink
+                    font { family: spotlight.face; pixelSize: 14; weight: Font.Medium }
+                }
+
+                Text {
+                    id: detail
                     anchors.right: parent.right
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-
-                    Text {
-                        width: parent.width
-                        text: row.modelData.name
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: spotlight.theme.ink
-                        font.family: spotlight.face
-                        font.pixelSize: 15
-                    }
-                    Text {
-                        width: parent.width
-                        text: row.modelData.location ?? ""
-                        textFormat: Text.PlainText
-                        elide: Text.ElideMiddle
-                        color: spotlight.theme.muted
-                        font.family: spotlight.face
-                        font.pixelSize: 11
-                    }
+                    width: Math.min(implicitWidth, parent.width * 0.4)
+                    text: row.modelData.glyph && !spotlight.query ? "" : row.modelData.location ?? ""
+                    textFormat: Text.PlainText
+                    elide: Text.ElideMiddle
+                    color: spotlight.theme.muted
+                    font { family: spotlight.face; pixelSize: 12 }
                 }
 
                 MouseArea {
@@ -714,7 +739,7 @@ PanelWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: 32
+            height: 38
             color: "transparent"
 
             Rectangle {

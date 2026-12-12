@@ -473,6 +473,7 @@ RiceUtilities {
 
 RiceSpotlight {
     id: spotlight
+    motionEnabled: controls.motionEnabled
     theme: appearanceTheme
     utilities: utilities
     windows: dock.windows

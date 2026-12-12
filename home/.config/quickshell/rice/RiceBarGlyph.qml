@@ -53,6 +53,37 @@ Canvas {
         }
 
         switch (glyph) {
+        case "search":
+            ctx.beginPath();
+            ctx.arc(7, 7, 5, 0, 2 * Math.PI);
+            ctx.stroke();
+            line([[10.6, 10.6], [15, 15]]);
+            break;
+        case "windows":
+            pill(1.5, 2, 14, 13);
+            line([[6.5, 2], [6.5, 15]]);
+            break;
+        case "emoji":
+            ctx.beginPath();
+            ctx.arc(8.5, 8.5, 7, 0, 2 * Math.PI);
+            ctx.stroke();
+            dot(6, 7, 0.9);
+            dot(11, 7, 0.9);
+            ctx.beginPath();
+            ctx.arc(8.5, 8.5, 3.5, 0.5, Math.PI - 0.5);
+            ctx.stroke();
+            break;
+        case "clipboard":
+            line([[5, 3], [3, 3], [3, 15.5], [14, 15.5], [14, 3], [12, 3]]);
+            pill(5.5, 1, 6, 4);
+            line([[6, 8], [11, 8]]);
+            line([[6, 11], [9, 11]]);
+            break;
+        case "wallpaper":
+            pill(1.5, 2, 14, 13);
+            dot(6, 6, 1.4);
+            line([[2, 13], [6, 9], [8, 11], [12, 7], [15, 10]]);
+            break;
         case "wifi":
             for (let band = 0; band < 3; band++) {
                 ctx.globalAlpha = level > band / 3 ? 1 : 0.33;
