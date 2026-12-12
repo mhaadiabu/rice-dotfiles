@@ -1,6 +1,6 @@
 /* Typography matches the quickshell bar. */
 * {
-    font-family: "Aptos Narrow";
+    font-family: "Geist";
     font-size: 13px;
 }
 

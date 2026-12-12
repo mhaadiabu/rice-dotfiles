@@ -34,7 +34,7 @@ PanelWindow {
     readonly property color fg: "#d4d4d4"
     readonly property color fgMuted: "#8a8a8a"
     readonly property color accent: "#6ea8fe"
-    readonly property string face: "Inter"
+    readonly property string face: "Geist"
 
     readonly property UPowerDevice battery: UPower.displayDevice
     readonly property bool batteryPresent: battery.ready && battery.isPresent
