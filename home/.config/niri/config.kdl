@@ -89,7 +89,7 @@ overview {
 window-rule {
     match app-id=r#"^org\.kde\."#
     draw-border-with-background false
-    geometry-corner-radius 16
+    geometry-corner-radius 20
     clip-to-geometry true
 }
 
@@ -173,7 +173,7 @@ layout {
 }
 
 window-rule {
-    geometry-corner-radius 16
+    geometry-corner-radius 20
     clip-to-geometry true
 }
 

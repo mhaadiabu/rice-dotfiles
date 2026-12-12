@@ -6,10 +6,10 @@ QtObject {
     property bool dark: true
 
     // Corner radii. Pills use height / 2 instead.
-    readonly property int radiusPanel: 18
-    readonly property int radiusCard: 11
-    readonly property int radiusControl: 9
-    readonly property int radiusSmall: 6
+    readonly property int radiusPanel: 26
+    readonly property int radiusCard: 16
+    readonly property int radiusControl: 12
+    readonly property int radiusSmall: 8
 
     // Distance from a panel edge to its content, and between sibling blocks.
     readonly property int panelPadding: 14
@@ -33,5 +33,5 @@ QtObject {
     readonly property color inverseInk: dark ? "#17202d" : "#ffffff"
     readonly property color error: dark ? "#ff9d95" : "#a52b24"
     readonly property color scrim: dark ? "#60000000" : "#36222d40"
-    readonly property color dock: dark ? "#d01c1d21" : "#dfedf0f5"
+    readonly property color dock: dark ? "#dc242428" : "#dfedf0f5"
 }

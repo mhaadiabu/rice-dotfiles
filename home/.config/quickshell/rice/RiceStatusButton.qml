@@ -15,7 +15,7 @@ Button {
     property color labelColor: "#f5f5f5"
     property bool clickable: true
     // Matches RiceTheme.radiusSmall; the bar draws before a theme is in scope.
-    property int cornerRadius: 6
+    property int cornerRadius: 8
 
     implicitWidth: Math.max(24, contents.implicitWidth + 10)
     implicitHeight: 26
