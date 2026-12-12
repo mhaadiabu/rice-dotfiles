@@ -23,13 +23,19 @@ using them. Terminal, screenshot, and recording
 shortcuts point to specific apps that you can swap for your own.
 
 Install the [MacTahoe icon theme](https://github.com/vinceliuice/MacTahoe-icon-theme)
-for the matching desktop icons. The shell uses Inter.
+for the matching desktop icons. The shell uses Geist Sans.
 The font and desktop photo are supplied separately.
 
 For Dolphin, set the qt6ct palette path to
 `~/.config/dolphin/palette.conf` and choose the MacTahoe icon theme in qt6ct.
 Set Dolphin as the file manager with
 `xdg-mime default org.kde.dolphin.desktop inode/directory`.
+
+## Desktop settings
+
+Open Control Center and choose Settings. Changes are saved to
+`~/.config/rice-settings.json`. You can edit it directly while the shell runs.
+Escape goes back one level inside Control Center and closes standalone menus.
 
 ## Notifications
 
@@ -63,7 +69,7 @@ in `emojis.LICENSE`.
 - Dock pins ship with one starter entry. Hover an app tile and left-click its
   plus or minus badge to update the pin list.
 - Put a wallpaper in `~/Pictures/Wallpapers/default.jpg`, or select an image
-  in the wallpaper picker. Set the Hyprlock image path independently.
+  in the wallpaper picker. Hyprlock uses the greeter images under `~/.config/quickshell/rice-greeter/`.
 - Greeter installation is separate. Review the included greetd configuration
   and deploy the QML under `/etc/greetd/rice-greeter`. Supply a greeter-readable
   `lock-background.jpg` for the wallpaper. To start at the password field, set
