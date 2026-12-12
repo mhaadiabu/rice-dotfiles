@@ -23,19 +23,31 @@ using them. Terminal, screenshot, and recording
 shortcuts point to specific apps that you can swap for your own.
 
 Install the [MacTahoe icon theme](https://github.com/vinceliuice/MacTahoe-icon-theme)
-for the matching desktop icons. The shell uses Aptos Narrow when installed.
-Aptos files and the desktop photo are supplied separately.
+for the matching desktop icons. The shell uses Inter.
+The font and desktop photo are supplied separately.
 
 For Dolphin, set the qt6ct palette path to
 `~/.config/dolphin/palette.conf` and choose the MacTahoe icon theme in qt6ct.
 Set Dolphin as the file manager with
 `xdg-mime default org.kde.dolphin.desktop inode/directory`.
 
+## Notifications
+
+Click a notification to run its default action. More shows clipped text and
+extra actions. Hovering pauses the banner timer. Swipe sideways or use × to
+dismiss. Click the clock to find earlier notifications.
+
 ## Emoji picker
 
 `Mod+.` opens it, and so does the Emoji command in Spotlight. It stays open
 while you pick. It needs `wtype`, wl-clipboard, and an emoji font such as
 `noto-fonts-emoji`. It draws whichever font fontconfig picks for `emoji`.
+
+If Apple Color Emoji is installed under `/usr/share/fonts/apple-color-emoji/`,
+run `rice-emoji-size` to make a larger local copy. Run it again after font
+updates. Restart apps to pick up the change. To undo it, remove
+`~/.config/fontconfig/conf.d/49-rice-emoji.conf` and
+`~/.local/share/fonts/rice/apple-color-emoji.ttf`, then restart apps.
 
 Foot, Kitty, and Ghostty get the emoji typed directly. Other apps get a paste,
 because Chromium drops most typed emoji. The paste borrows the clipboard, then
