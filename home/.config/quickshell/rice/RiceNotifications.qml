@@ -83,22 +83,51 @@ Scope {
         const browser = /ardia|chrom(e|ium)|firefox|brave|vivaldi|helium|microsoft-edge|epiphany|\bzen\b|opera/i
             .test(appName + " " + (notice?.desktopEntry || ""));
         const firstLine = message.split("\n", 1)[0];
-        const bodyHost = browser ? originHost(firstLine) : "";
-        const host = originHost(origin) || bodyHost;
-
-        if (!host && !origin)
-            return { name: appName, message, icon: iconSource(notice) };
-
+        // A URL sent as the entire message is content, not a source label.
+        const bodyHost = browser && message.includes("\n") ? originHost(firstLine) : "";
+        const host = originHost(origin) || (origin ? "" : bodyHost);
+        const site = host || origin;
         const whatsapp = host === "web.whatsapp.com" || host === "whatsapp.com";
-        // Use local images supplied with the notification. Opening the panel never fetches remote images.
         const image = notice?.image || "";
-        const icon = whatsapp ? Quickshell.shellPath("icons/sites/whatsapp.ico")
-            : /^(?:file:\/\/|image:\/\/)/.test(image) ? image : "";
+        const localImage = /^(?:file:\/\/|image:\/\/)/.test(image) ? image : "";
+        const label = whatsapp ? "WhatsApp" : site || appName;
+        const duplicate = (bodyHost && bodyHost === host) || (origin && firstLine === origin);
+        const body = duplicate && message.includes("\n") ? message.slice(firstLine.length).trim() : message;
+        const summary = readableText(notice?.summary);
         return {
-            name: whatsapp ? "WhatsApp" : host || origin,
-            message: bodyHost && bodyHost === host ? message.slice(firstLine.length).trim() : message,
-            icon
+            name: label,
+            via: site && label !== appName ? appName : "",
+            summary,
+            message: body === summary ? "" : body,
+            icon: whatsapp ? Quickshell.shellPath("icons/sites/whatsapp.ico")
+                : site ? localImage || iconSource(notice) : iconSource(notice) || localImage
         };
+    }
+
+    // Keep arrival times across panel opens without inventing times for restored notices.
+    property var received: ({})
+    function timestamp(id) {
+        const date = received[id];
+        if (!date) return "";
+        if (date.toDateString() !== today.toDateString()) return Qt.formatDate(date, "MMM d");
+        const minutes = Math.floor((today - date) / 60000);
+        return minutes < 1 ? "now" : minutes < 60 ? minutes + "m" : Qt.formatTime(date, "HH:mm");
+    }
+
+    function updateTimer() {
+        bannerTimer.stop();
+        if (!bannerNotice || banner.interacting) return;
+        bannerTimer.interval = bannerNotice.expireTimeout > 0 ? Math.max(3000, bannerNotice.expireTimeout)
+            : bannerNotice.urgency === NotificationUrgency.Critical ? 12000 : 5500;
+        bannerTimer.start();
+    }
+
+    Connections {
+        target: center.bannerNotice
+        function onClosed() {
+            bannerTimer.stop();
+            center.bannerNotice = null;
+        }
     }
 
     NotificationServer {
@@ -110,14 +139,22 @@ Scope {
         onNotification: notice => {
             notice.tracked = true;
             if (notice.lastGeneration) return;
+            const id = notice.id;
+            if (!(id in center.received))
+                notice.closed.connect(() => { delete center.received[id]; });
+            center.received[id] = new Date();
+            center.receivedChanged();
             if (center.shown || center.dnd) {
                 if (notice.transient) notice.expire();
                 return;
             }
+            // Don't swap the target under a pointer about to invoke an action.
+            if (center.bannerNotice && banner.interacting && center.bannerNotice !== notice && !notice.transient)
+                return;
             if (center.bannerNotice?.transient && center.bannerNotice !== notice)
                 center.bannerNotice.expire();
             center.bannerNotice = notice;
-            bannerTimer.restart();
+            center.updateTimer();
         }
     }
 
@@ -127,7 +164,6 @@ Scope {
             if (center.bannerNotice?.transient) center.bannerNotice.expire();
             center.bannerNotice = null;
         }
-        interval: 5000
     }
 
     component SmallButton: Button {
@@ -151,17 +187,25 @@ Scope {
         id: card
         property real cornerRadius: center.theme.radiusCard
         required property Notification notice
-        property bool showActions: true
+        property bool expanded: false
+        readonly property bool canExpand: sourceText.truncated || titleText.truncated || bodyText.truncated || actions.some(action => action.identifier !== "default")
+        readonly property var actions: Array.from(notice?.actions ?? [])
+        readonly property var primaryAction: actions.find(action => action.identifier === "default")
+
+        function activate(action) {
+            if (center.shown) center.closeRequested();
+            if (center.bannerNotice === notice) center.bannerNotice = null;
+            action.invoke();
+        }
         readonly property var display: center.presentation(notice)
         readonly property string appName: display.name
-        readonly property string summary: center.readableText(notice?.summary)
+        readonly property string summary: display.summary
         readonly property string message: display.message
-        readonly property var actions: showActions ? notice?.actions ?? [] : []
         implicitHeight: Math.max(52, content.implicitHeight + 20)
         property real swipeX: 0
         property real dragStartX: 0
         property bool dismissing: false
-        readonly property bool interacting: drag.active || wheelEnd.running || settle.running
+        readonly property bool interacting: hover.hovered || drag.active || wheelEnd.running || settle.running
         readonly property real dismissDistance: Math.min(104, width * 0.28)
 
         function dismiss() {
@@ -184,7 +228,10 @@ Scope {
             settle.restart();
         }
 
+        HoverHandler { id: hover }
+
         onNoticeChanged: {
+            expanded = false;
             wheelEnd.stop();
             settle.stop();
             swipeX = 0;
@@ -244,6 +291,25 @@ Scope {
             anchors.fill: parent
             color: center.theme.card
             radius: card.cornerRadius
+            border.color: cardTarget.activeFocus ? center.theme.accent : center.theme.line
+
+            MouseArea {
+                id: cardTarget
+                anchors.fill: parent
+                enabled: !!card.primaryAction || card.canExpand || card.expanded
+                activeFocusOnTab: enabled
+                Accessible.role: Accessible.Button
+                Accessible.name: (card.primaryAction ? "Open " : card.expanded ? "Collapse " : "Expand ") + (card.summary || card.appName)
+                Accessible.onPressAction: activateCard()
+                Keys.onReturnPressed: activateCard()
+                Keys.onSpacePressed: activateCard()
+                cursorShape: Qt.PointingHandCursor
+                onClicked: activateCard()
+                function activateCard() {
+                    if (card.primaryAction) card.activate(card.primaryAction);
+                    else card.expanded = !card.expanded;
+                }
+            }
             opacity: 1 - Math.min(0.65, Math.abs(card.swipeX) / Math.max(1, width))
             transform: Translate { x: card.swipeX }
 
@@ -286,12 +352,31 @@ Scope {
 
                     Text {
                         Layout.fillWidth: true
-                        text: card.appName
+                        id: sourceText
+                        wrapMode: card.expanded ? Text.WrapAtWordBoundaryOrAnywhere : Text.NoWrap
+                        maximumLineCount: card.expanded ? 2147483647 : 1
+                        text: card.appName + (card.display.via ? "  ·  " + card.display.via : "")
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
+                        elide: card.expanded ? Text.ElideNone : Text.ElideMiddle
                         color: center.theme.muted
                         font.family: center.face
                         font.pixelSize: 12
+                    }
+
+                    Text {
+                        visible: text.length > 0
+                        text: center.timestamp(card.notice?.id)
+                        color: center.theme.muted
+                        font { family: center.face; pixelSize: 11 }
+                    }
+
+                    SmallButton {
+                        visible: card.expanded || card.canExpand
+                        text: card.expanded ? "Less" : "More"
+                        font.pixelSize: 12
+                        topPadding: 2
+                        bottomPadding: 2
+                        onClicked: card.expanded = !card.expanded
                     }
 
                     SmallButton {
@@ -310,10 +395,11 @@ Scope {
                 Text {
                     Layout.fillWidth: true
                     visible: text.length > 0
+                    id: titleText
                     text: card.summary
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                    maximumLineCount: 2
+                    maximumLineCount: card.expanded ? 2147483647 : 2
                     elide: Text.ElideRight
                     color: center.theme.ink
                     font.family: center.face
@@ -324,10 +410,11 @@ Scope {
                 Text {
                     Layout.fillWidth: true
                     visible: text.length > 0
-                    text: card.message.trim()
+                    id: bodyText
+                    text: card.message
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                    maximumLineCount: 3
+                    maximumLineCount: card.expanded ? 2147483647 : 3
                     elide: Text.ElideRight
                     color: center.theme.secondary
                     font.family: center.face
@@ -337,7 +424,7 @@ Scope {
                 Flow {
                     Layout.fillWidth: true
                     Layout.topMargin: 4
-                    visible: card.actions.length > 0
+                    visible: card.expanded && card.actions.length > 0
                     spacing: 6
 
                     Repeater {
@@ -352,7 +439,7 @@ Scope {
                             readonly property bool primary: modelData.identifier === "default"
                             text: primary ? "Open" : center.readableText(modelData.text) || "Open"
                             width: Math.min(implicitWidth, parent.width)
-                            onClicked: modelData.invoke()
+                            onClicked: card.activate(modelData)
 
                             contentItem: Text {
                                 text: action.text
@@ -582,21 +669,30 @@ Scope {
         anchors { top: true; right: true }
         margins { top: center.theme.popoverTop; right: center.theme.popoverSide }
         exclusiveZone: 0
-        implicitWidth: 316
-        implicitHeight: banner.implicitHeight
+        implicitWidth: 354
+        implicitHeight: Math.min(banner.implicitHeight, screen.height * 0.55)
         screen: center.bar.screen
         visible: center.bannerNotice !== null && !center.shown
         color: "transparent"
 
-        NoticeCard {
-            id: banner
-            cornerRadius: 20
+        Flickable {
+            id: bannerScroll
             anchors.fill: parent
-            notice: center.bannerNotice
-            showActions: false
-            onInteractingChanged: {
-                if (interacting) bannerTimer.stop();
-                else if (center.bannerNotice) bannerTimer.restart();
+            clip: true
+            contentWidth: width
+            contentHeight: banner.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            acceptedButtons: Qt.NoButton
+            onContentHeightChanged: if (!banner.expanded) contentY = 0
+            RiceTrackpadScroll { viewport: bannerScroll }
+
+            NoticeCard {
+                id: banner
+                width: parent.width
+                height: implicitHeight
+                cornerRadius: 20
+                notice: center.bannerNotice
+                onInteractingChanged: center.updateTimer()
             }
         }
     }
