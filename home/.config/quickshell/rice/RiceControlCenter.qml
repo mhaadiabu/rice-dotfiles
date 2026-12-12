@@ -48,6 +48,7 @@ FocusScope {
     }
     onSoundOnlyChanged: {
         if (!visible) return;
+        forceActiveFocus();
         if (soundOnly) readOutputs.running = true;
         Qt.callLater(() => { if (center.visible) panel.reveal(); });
     }
@@ -478,6 +479,12 @@ FocusScope {
                 }
             }
 
+            Label {
+                visible: center.soundOnly && !readOutputs.running && !center.outputs.length
+                text: "No audio outputs available"
+                color: center.theme.muted
+            }
+
             ColumnLayout {
                 Layout.fillWidth: true
                 visible: center.soundOnly && center.outputs.length > 0
@@ -491,53 +498,60 @@ FocusScope {
                     radius: center.theme.radiusCard
                     color: center.theme.tile
 
-                    ColumnLayout {
+                    RiceListView {
                         id: outputList
-                        anchors { fill: parent; margins: 4 }
-                        spacing: 0
-
-                        Repeater {
-                            model: center.outputs
-                            delegate: Button {
-                                id: outputRow
-                                required property var modelData
-                                Layout.fillWidth: true
-                                implicitHeight: 34
-                                hoverEnabled: true
-                                horizontalPadding: 10
-                                enabled: !setOutput.running
-                                Accessible.name: modelData.active ? modelData.name + ", current output" : modelData.name
-                                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                background: Rectangle {
-                                    radius: center.theme.radiusControl
-                                    color: outputRow.hovered || outputRow.visualFocus ? center.theme.hover : outputRow.modelData.active ? center.theme.tile : "transparent"
-                                }
-                                contentItem: RowLayout {
-                                    spacing: 8
-                                    Item {
-                                        Layout.preferredWidth: 12
-                                        Layout.preferredHeight: 12
-                                        Rectangle {
-                                            anchors.centerIn: parent
-                                            width: 8
-                                            height: 8
-                                            radius: 4
-                                            visible: outputRow.modelData.active
-                                            color: center.theme.accent
-                                        }
+                        x: 4
+                        y: 4
+                        width: parent.width - 8
+                        implicitHeight: Math.min(count, 6) * 38
+                        clip: true
+                        model: center.outputs
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        onModelChanged: {
+                            currentIndex = Math.max(0, center.outputs.findIndex(output => output.active));
+                            positionViewAtIndex(currentIndex, ListView.Contain);
+                        }
+                        delegate: Button {
+                            id: outputRow
+                            required property var modelData
+                            required property int index
+                            width: ListView.view.width
+                            height: 38
+                            onActiveFocusChanged: if (activeFocus) outputList.currentIndex = index
+                            hoverEnabled: true
+                            horizontalPadding: 10
+                            enabled: !setOutput.running
+                            Accessible.name: modelData.active ? modelData.name + ", current output" : modelData.name
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            background: Rectangle {
+                                radius: center.theme.radiusControl
+                                color: outputRow.hovered || outputRow.visualFocus ? center.theme.hover : outputRow.modelData.active ? center.theme.tile : "transparent"
+                            }
+                            contentItem: RowLayout {
+                                spacing: 8
+                                Item {
+                                    Layout.preferredWidth: 12
+                                    Layout.preferredHeight: 12
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 8
+                                        height: 8
+                                        radius: 4
+                                        visible: outputRow.modelData.active
+                                        color: center.theme.accent
                                     }
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: outputRow.modelData.name
-                                        color: center.theme.ink
-                                        elide: Text.ElideRight
-                                        font { family: center.face; pixelSize: 13 }
-                                    }
                                 }
-                                onClicked: {
-                                    setOutput.command = ["wpctl", "set-default", String(modelData.id)];
-                                    setOutput.running = true;
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: outputRow.modelData.name
+                                    color: center.theme.ink
+                                    elide: Text.ElideRight
+                                    font { family: center.face; pixelSize: 13 }
                                 }
+                            }
+                            onClicked: {
+                                setOutput.command = ["wpctl", "set-default", String(modelData.id)];
+                                setOutput.running = true;
                             }
                         }
                     }

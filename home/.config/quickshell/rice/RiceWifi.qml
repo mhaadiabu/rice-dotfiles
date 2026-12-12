@@ -299,6 +299,7 @@ FocusScope {
 
                 RiceListView {
                     id: nearby
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                     x: 4
                     y: 4
                     width: parent.width - 8
@@ -314,6 +315,8 @@ FocusScope {
 
                     delegate: Button {
                         id: networkButton
+                        required property int index
+                        onActiveFocusChanged: if (activeFocus) nearby.currentIndex = index
                         required property WifiNetwork modelData
                         width: ListView.view.width
                         height: 46
