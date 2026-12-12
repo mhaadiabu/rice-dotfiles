@@ -1,0 +1,9 @@
+{
+  "windowTitle": true,
+  "stats": true,
+  "batteryPercent": true,
+  "use24Hour": true,
+  "showDate": true,
+  "banners": true,
+  "reduceMotion": false
+}

@@ -25,12 +25,18 @@ FocusScope {
     property bool hotspot: false
     readonly property string networkName: wifiDevice?.networks.values.find(network => network.connected)?.name ?? ""
     signal toggleDnd()
+    required property bool nested
+    required property bool reduceMotion
+    signal back()
+    signal openDesktop()
+    signal openSound()
     signal openWifi()
     signal openPower()
 
-    implicitWidth: soundOnly ? 300 : 368
+    implicitWidth: soundOnly && !nested ? 328 : 368
     implicitHeight: contents.implicitHeight + theme.panelPadding * 2
-    property bool motionEnabled: true
+    property bool systemMotion: true
+    readonly property bool motionEnabled: systemMotion && !reduceMotion
 
     onVisibleChanged: {
         if (visible) {
@@ -58,7 +64,7 @@ FocusScope {
                     center.brightness = values[0] ? Number(values[0]) : -1;
                 if (!appearance.running && values[1]) center.theme.dark = values[1] !== "'prefer-light'";
                 center.recording = values[2] === "1";
-                center.motionEnabled = values[3] !== "false";
+                center.systemMotion = values[3] !== "false";
                 center.hotspot = values[4] === "1";
             }
         }
@@ -150,16 +156,14 @@ FocusScope {
         property string glyph
         property string detail
         property bool active: false
-        property bool separateIconAction: false
-        signal iconClicked()
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         implicitHeight: 56
         hoverEnabled: true
-        padding: 10
+        padding: 8
         Accessible.name: text + ", " + detail
 
-        HoverHandler { enabled: tileButton.enabled && tileButton.separateIconAction; cursorShape: Qt.PointingHandCursor }
+        HoverHandler { enabled: tileButton.enabled; cursorShape: Qt.PointingHandCursor }
 
         background: Rectangle {
             radius: center.theme.radiusCard
@@ -185,14 +189,7 @@ FocusScope {
                     glyph: tileButton.glyph
                     tint: tileButton.active ? "white" : center.theme.ink
                 }
-                // Clicking the icon runs the tile's own action; the rest of the tile may open details.
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: tileButton.enabled && tileButton.separateIconAction
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: tileButton.iconClicked()
-                }
+
             }
 
             ColumnLayout {
@@ -203,7 +200,7 @@ FocusScope {
                     text: tileButton.text
                     elide: Text.ElideRight
                     color: center.theme.ink
-                    font { family: center.face; pixelSize: 13; weight: Font.DemiBold }
+                    font { family: center.face; pixelSize: 13; weight: Font.Medium }
                 }
                 Text {
                     Layout.fillWidth: true
@@ -259,7 +256,7 @@ FocusScope {
     // Rounded group with the shared inner padding; children stack vertically.
     component Label: Text {
         color: center.theme.ink
-        font { family: center.face; pixelSize: 13; weight: Font.DemiBold }
+        font { family: center.face; pixelSize: 13; weight: Font.Medium }
     }
 
     component TextButton: Button {
@@ -297,6 +294,12 @@ FocusScope {
                     text: "Control Center"
                     font.pixelSize: 15
                 }
+                RiceMenuLink {
+                    face: center.face
+                    theme: center.theme
+                    text: "Settings"
+                    onClicked: center.openDesktop()
+                }
                 Button {
                     id: powerButton
                     implicitWidth: 28
@@ -319,6 +322,15 @@ FocusScope {
                 }
             }
 
+            RiceMenuLink {
+                visible: center.soundOnly && center.nested
+                theme: center.theme
+                face: center.face
+                back: true
+                text: "Sound"
+                onClicked: center.back()
+            }
+
             GridLayout {
                 Layout.fillWidth: true
                 visible: !center.soundOnly
@@ -327,14 +339,12 @@ FocusScope {
                 rowSpacing: 8
 
                 Tile {
-                    text: "Wi-Fi"
+                    text: "Wi-Fi   ›"
                     glyph: "network-wireless-signal-excellent-symbolic"
                     enabled: center.wifiDevice !== null && Networking.wifiHardwareEnabled && !hotspotAction.running
                     active: Networking.wifiEnabled && Networking.wifiHardwareEnabled
                     detail: active ? center.networkName || "On" : enabled ? "Off" : "Unavailable"
                     onClicked: center.openWifi()
-                    separateIconAction: true
-                    onIconClicked: Networking.wifiEnabled = !Networking.wifiEnabled
                 }
                 Tile {
                     text: "Bluetooth"
@@ -420,7 +430,14 @@ FocusScope {
             RiceCard {
                 theme: center.theme
                 RowLayout {
-                    Label { Layout.fillWidth: true; text: "Sound" }
+                    Label { Layout.fillWidth: true; text: center.soundOnly && center.nested ? "Volume" : "Sound" }
+                    RiceMenuLink {
+                        visible: !center.soundOnly
+                        theme: center.theme
+                        face: center.face
+                        text: "Output"
+                        onClicked: center.openSound()
+                    }
                     Text {
                         text: !center.audio ? "No output" : center.audio.muted ? "Muted" : Math.round(center.audio.volume * 100) + "%"
                         color: center.theme.muted
@@ -493,16 +510,21 @@ FocusScope {
                                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                                 background: Rectangle {
                                     radius: center.theme.radiusControl
-                                    color: outputRow.hovered || outputRow.visualFocus ? center.theme.hover : "transparent"
+                                    color: outputRow.hovered || outputRow.visualFocus ? center.theme.hover : outputRow.modelData.active ? center.theme.tile : "transparent"
                                 }
                                 contentItem: RowLayout {
                                     spacing: 8
-                                    Text {
-                                        Layout.preferredWidth: 14
-                                        text: outputRow.modelData.active ? "\u2713" : ""
-                                        color: center.theme.accent
-                                        horizontalAlignment: Text.AlignHCenter
-                                        font { family: center.face; pixelSize: 13; weight: Font.DemiBold }
+                                    Item {
+                                        Layout.preferredWidth: 12
+                                        Layout.preferredHeight: 12
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            width: 8
+                                            height: 8
+                                            radius: 4
+                                            visible: outputRow.modelData.active
+                                            color: center.theme.accent
+                                        }
                                     }
                                     Text {
                                         Layout.fillWidth: true

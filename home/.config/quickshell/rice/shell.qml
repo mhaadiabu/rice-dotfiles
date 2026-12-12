@@ -51,8 +51,40 @@ PanelWindow {
     RiceTheme { id: appearanceTheme }
     PwObjectTracker { objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : [] }
 
+    property bool fromControls: false
+    function child(menu) {
+        fromControls = true;
+        settingsMenu = menu;
+    }
+    function back() {
+        if (settingsMenu === "wifi" && networks.selected && !networks.joining) {
+            networks.reset();
+            return;
+        }
+        settingsMenu = fromControls ? "controls" : "";
+        fromControls = false;
+    }
     function openSettings(menu) {
+        fromControls = false;
         settingsMenu = settingsMenu === menu ? "" : menu;
+    }
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/rice-settings.json"
+        watchChanges: true
+        atomicWrites: true
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()
+        adapter: JsonAdapter {
+            id: options
+            property bool windowTitle: true
+            property bool stats: true
+            property bool batteryPercent: true
+            property bool use24Hour: true
+            property bool showDate: true
+            property bool banners: true
+            property bool reduceMotion: false
+        }
     }
 
     PersistentProperties {
@@ -114,6 +146,7 @@ PanelWindow {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: options.windowTitle
                 text: root.focusedTitle
                 width: Math.min(implicitWidth, 320)
                 elide: Text.ElideRight
@@ -150,7 +183,7 @@ PanelWindow {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(clock.date, "HH:mm")
+                    text: Qt.formatDateTime(clock.date, options.use24Hour ? "HH:mm" : "h:mm AP")
                     color: root.fgStrong
                     font.family: root.face
                     font.pixelSize: 12
@@ -159,6 +192,7 @@ PanelWindow {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: options.showDate
                     text: Qt.formatDateTime(clock.date, "ddd, MMM d")
                     color: "#e6ffffff"
                     font.family: root.face
@@ -177,6 +211,7 @@ PanelWindow {
             // Minimal system monitor chip (CPU & RAM)
             Rectangle {
                 id: sysMonitorChip
+                visible: options.stats
                 width: sysChipRow.implicitWidth + 10
                 height: 26
                 radius: appearanceTheme.radiusSmall
@@ -264,11 +299,11 @@ PanelWindow {
                 level: root.batteryPercent / 100
                 charging: root.batteryCharging
                 ink: root.batteryLow ? "#ff6268" : "#f5f7fb"
-                label: root.batteryLevel
+                label: options.batteryPercent ? root.batteryLevel : ""
                 face: root.face
                 labelColor: root.batteryLow ? "#ff6969" : root.fgStrong
                 clickable: false
-                Accessible.name: "Battery, " + label
+                Accessible.name: "Battery, " + root.batteryLevel
             }
 
             RiceStatusButton {
@@ -298,14 +333,32 @@ PanelWindow {
             id: menuLayer
             anchors.fill: parent
             focus: true
-            Keys.onEscapePressed: root.settingsMenu = ""
+            Keys.onEscapePressed: root.back()
 
             MouseArea {
                 anchors.fill: parent
                 onClicked: root.settingsMenu = ""
             }
 
+            RiceSettings {
+                theme: appearanceTheme
+                face: root.face
+                options: options
+                motionEnabled: controls.motionEnabled
+                x: parent.width - width - appearanceTheme.popoverSide
+                y: appearanceTheme.popoverTop
+                visible: root.settingsMenu === "desktop"
+                onBack: root.back()
+                onWallpaper: {
+                    root.settingsMenu = ""
+                    Qt.callLater(() => utilities.toggle("wallpaper"))
+                }
+            }
+
             RiceWifi {
+                id: networks
+                nested: root.fromControls
+                onBack: root.back()
                 x: parent.width - width - appearanceTheme.popoverSide
                 y: appearanceTheme.popoverTop
                 face: root.face
@@ -324,7 +377,12 @@ PanelWindow {
                 wifiDevice: root.wifiDevice
                 dnd: preferences.dnd
                 onToggleDnd: preferences.dnd = !preferences.dnd
-                onOpenWifi: root.settingsMenu = "wifi"
+                nested: root.fromControls
+                reduceMotion: options.reduceMotion
+                onBack: root.back()
+                onOpenWifi: root.child("wifi")
+                onOpenSound: root.child("sound")
+                onOpenDesktop: root.child("desktop")
                 onOpenPower: {
                     root.settingsMenu = "";
                     Qt.callLater(() => utilities.toggle("power"));
@@ -346,7 +404,7 @@ PanelWindow {
         face: root.face
         motionEnabled: controls.motionEnabled
         shown: root.settingsMenu === "notifications"
-        dnd: preferences.dnd
+        dnd: preferences.dnd || !options.banners
     }
 
     Timer {
@@ -418,6 +476,10 @@ PanelWindow {
     IpcHandler {
         target: "controlCenter"
         function toggle(): void { root.openSettings("controls"); }
+        function settings(): void { root.child("desktop"); }
+        function wifi(): void { root.child("wifi"); }
+        function sound(): void { root.child("sound"); }
+        function back(): void { root.back(); }
         function toggleSound(): void { root.openSettings("sound"); }
     }
 
@@ -430,6 +492,7 @@ PanelWindow {
 
 RiceDock {
     id: dock
+    reduceMotion: !controls.motionEnabled || Quickshell.env("RICE_REDUCE_MOTION") === "1"
     theme: appearanceTheme
     overviewOpen: root.overviewOpen
     labelFont: root.face

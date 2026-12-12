@@ -20,7 +20,9 @@ FocusScope {
     readonly property bool joining: phase === "joining"
     readonly property bool asksForPassword: phase === "password"
 
-    implicitWidth: 302
+    required property bool nested
+    signal back()
+    implicitWidth: nested ? 368 : 328
     implicitHeight: contents.implicitHeight + theme.panelPadding * 2
     required property bool motionEnabled
 
@@ -82,10 +84,10 @@ FocusScope {
     }
 
     onVisibleChanged: {
-        if (visible) forceActiveFocus();
+        if (visible) { forceActiveFocus(); scanWait.restart(); }
         else if (!joining) reset();
     }
-    onRadioOnChanged: if (!radioOn) reset()
+    onRadioOnChanged: { if (!radioOn) reset(); else if (visible) scanWait.restart(); }
     onSelectedChanged: if (!selected && phase !== "idle") reset()
 
     Binding {
@@ -96,6 +98,10 @@ FocusScope {
         restoreMode: Binding.RestoreNone
     }
 
+    Timer {
+        id: scanWait
+        interval: 6000
+    }
     Timer {
         id: deadline
         interval: 40000
@@ -183,7 +189,17 @@ FocusScope {
             RowLayout {
                 Layout.fillWidth: true
 
+                RiceMenuLink {
+                    visible: wifi.nested
+                    theme: wifi.theme
+                    face: wifi.face
+                    back: true
+                    text: "Wi-Fi"
+                    onClicked: wifi.back()
+                }
+                Item { Layout.fillWidth: true; visible: wifi.nested }
                 Caption {
+                    visible: !wifi.nested
                     Layout.fillWidth: true
                     text: "Wi-Fi"
                     color: wifi.theme.ink
@@ -271,7 +287,7 @@ FocusScope {
                 Caption {
                     Layout.fillWidth: true
                     visible: nearby.count === 0
-                    text: "Looking for networks…"
+                    text: scanWait.running ? "Looking for networks…" : "No other networks found"
                 }
                 // Rows sit 4px inside the card, so their radius is the card's minus 4.
                 Rectangle {
@@ -286,7 +302,7 @@ FocusScope {
                     x: 4
                     y: 4
                     width: parent.width - 8
-                    height: Math.min(count * 42, 168)
+                    height: Math.min(count * 46, 230)
                     visible: count > 0
                     clip: true
 
@@ -300,10 +316,11 @@ FocusScope {
                         id: networkButton
                         required property WifiNetwork modelData
                         width: ListView.view.width
-                        height: 42
+                        height: 46
                         horizontalPadding: 10
                         verticalPadding: 3
                         Accessible.name: modelData.name + ", " + wifi.securityLabel(modelData)
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         onClicked: wifi.choose(modelData)
                         contentItem: RowLayout {
                             ColumnLayout {
