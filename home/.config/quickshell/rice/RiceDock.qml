@@ -20,9 +20,9 @@ PanelWindow {
     property bool reduceMotion: Quickshell.env("RICE_REDUCE_MOTION") === "1"
     readonly property bool shown: overviewOpen || edgeShown
     readonly property string focusedTitle: windows.find(window => window.id === focusedId)?.title || "Desktop"
-    readonly property int bottomGap: 4
-    readonly property int tileWidth: Math.min(42, Math.max(20,
-        Math.floor((width - 36 - Math.max(0, apps.count - 1) * 3) / Math.max(1, apps.count))))
+    readonly property int bottomGap: 7
+    readonly property int tileWidth: Math.min(44, Math.max(20,
+        Math.floor((width - 42 - Math.max(0, apps.count - 1) * 3) / Math.max(1, apps.count))))
 
     anchors { left: true; right: true; bottom: true }
     implicitHeight: 180
@@ -181,9 +181,10 @@ PanelWindow {
         Rectangle {
             id: tray
             y: parent.height - height - dock.bottomGap + pointerArea.bottomInset
-            width: appRow.implicitWidth + 12
-            height: 48
-            radius: dock.theme.radiusCard
+            width: appRow.implicitWidth + 18
+            height: 56
+            radius: 21
+            border.color: dock.theme.line
             color: dock.theme.dock
             visible: apps.count > 0
             enabled: dock.shown
@@ -219,7 +220,7 @@ PanelWindow {
                         required property bool active
                         required property bool startsRecent
                         width: dock.tileWidth + (startsRecent ? 10 : 0)
-                        height: 44
+                        height: 50
                         z: tileHover.hovered ? 1 : 0
 
                         Rectangle {
@@ -227,8 +228,8 @@ PanelWindow {
                             x: 3
                             anchors.verticalCenter: parent.verticalCenter
                             width: 1
-                            height: 22
-                            color: dock.theme.outline
+                            height: 28
+                            color: dock.theme.line
                         }
 
                         Item {
@@ -242,12 +243,12 @@ PanelWindow {
                             Image {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: 2
-                                width: Math.min(34, button.width - 4)
+                                width: Math.min(40, button.width - 4)
                                 height: width
                                 fillMode: Image.PreserveAspectFit
                                 source: tile.iconSource
-                                sourceSize.width: 72
-                                sourceSize.height: 72
+                                sourceSize.width: 88
+                                sourceSize.height: 88
                                 transformOrigin: Item.Bottom
                                 scale: button.iconRaised ? 1.06 : 1
 
@@ -299,7 +300,11 @@ PanelWindow {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: 3
-                                width: tile.active ? 13 : 4
+                                width: tile.active ? 11 : 4
+                                Behavior on width {
+                                    enabled: !dock.reduceMotion
+                                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                }
                                 height: 3
                                 radius: 2
                                 color: tile.active ? dock.theme.ink : dock.theme.muted
@@ -355,9 +360,10 @@ PanelWindow {
                                 visible: (tileHover.hovered || pin.hovered) && dock.shown
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.bottom: parent.top
-                                anchors.bottomMargin: 9
-                                width: caption.implicitWidth + 14
-                                height: 20
+                                anchors.bottomMargin: 13
+                                width: caption.implicitWidth + 20
+                                height: 26
+                                border.color: dock.theme.line
                                 radius: dock.theme.radiusControl
                                 color: dock.theme.surface
 
@@ -370,7 +376,7 @@ PanelWindow {
                                         : tile.displayName
                                     color: dock.theme.ink
                                     font.family: dock.labelFont
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
                         }
