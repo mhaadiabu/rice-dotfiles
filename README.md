@@ -17,8 +17,7 @@ The core setup uses Niri, Quickshell, Python 3, PipeWire/WirePlumber,
 NetworkManager, and wl-clipboard. Control Center uses brightnessctl for the
 backlight, BlueZ for Bluetooth, and GSettings with the GNOME desktop schemas
 for appearance. Optional features use cliphist, swaybg,
-hyprlock, swayidle, swaylock, Dolphin, qt6ct, Kitty, btop, FeatherPad, and
-khal. Check the Niri bindings before
+hyprlock, swayidle, swaylock, Dolphin, qt6ct, Kitty, btop and FeatherPad. Check the Niri bindings before
 using them. Terminal, screenshot, and recording
 shortcuts point to specific apps that you can swap for your own.
 
@@ -36,6 +35,24 @@ Set Dolphin as the file manager with
 Open Control Center and choose Desktop settings. Changes are saved to
 `~/.config/rice-settings.json`. You can edit it directly while the shell runs.
 Escape goes back one level inside Control Center and closes standalone menus.
+
+Sound uses `pactl` with PipeWire Pulse. Select Sound output to change
+devices or inspect disconnected ports. Wi-Fi uses NetworkManager and
+`nmcli`. Install `iw` for the band and link speed. Click the connected
+network for details or search Saved networks to manage auto-join.
+
+## Calendar and captures
+
+Open Calendar from Spotlight or select a day under the clock. The calendar
+uses Python `icalendar` and stores local events in `~/.local/share/rice/calendar`.
+Select a day to create a timed or all-day event. Select an event to edit
+it, choose another date to move it, or confirm deletion. The editor handles
+single-day events created in the shell. Other calendar files are read-only.
+
+The capture stack uses PyGObject to watch `~/Pictures/Screenshots`,
+`~/.config/openscreen/recordings` and `~/Videos/gpu-screenrecordings`.
+Hover to expand the last three captures. Open uses the default app and
+Show in folder selects the file in Dolphin. Do Not Disturb silences the stack.
 
 ## Lock screen
 
