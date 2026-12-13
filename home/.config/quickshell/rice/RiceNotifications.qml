@@ -18,6 +18,7 @@ Scope {
     required property bool motionEnabled
     required property bool shown
     signal closeRequested()
+    signal openCalendar(date day)
     property bool dnd: false
     onDndChanged: {
         if (!dnd) return;
@@ -30,9 +31,19 @@ Scope {
 
     Process {
         id: readAgenda
-        command: ["khal", "--no-color", "list", "--format", "{start-date}  {start-time}  {title}", "--day-format", "", "today", "7d"]
+        command: ["python3", Quickshell.shellPath("calendar-events.py")]
         stdout: StdioCollector {
-            onStreamFinished: center.agenda = text.trim().split("\n").filter(Boolean).slice(0, 2)
+            onStreamFinished: {
+                const end = new Date(center.today);
+                end.setDate(end.getDate() + 7);
+                const first = Qt.formatDate(center.today, "yyyy-MM-dd");
+                const last = Qt.formatDate(end, "yyyy-MM-dd");
+                try {
+                    center.agenda = JSON.parse(text).events.filter(e => e.day >= first && e.day < last)
+                        .slice(0, 2).map(e => [e.day === first ? "Today" : Qt.formatDate(new Date(e.day + "T12:00:00"), "ddd"),
+                            e.start || "All day", e.title].join("   "));
+                } catch (error) { center.agenda = []; }
+            }
         }
     }
 
@@ -599,8 +610,7 @@ Scope {
                         SmallButton {
                             text: "Open Calendar"
                             onClicked: {
-                                center.closeRequested();
-                                Quickshell.execDetached(["gtk-launch", "rice-calendar"]);
+                                center.openCalendar(center.today);
                             }
                         }
                     }
@@ -621,6 +631,7 @@ Scope {
 
                     MonthGrid {
                         id: calendar
+                        onClicked: date => center.openCalendar(date)
                         Layout.fillWidth: true
                         Layout.preferredHeight: 150
                         month: center.today.getMonth()

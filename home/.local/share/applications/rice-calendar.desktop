@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar
+Comment=Manage local calendar events
+Exec=qs -c rice ipc call calendar open
+Icon=office-calendar
+Categories=Office;Calendar;

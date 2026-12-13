@@ -399,6 +399,7 @@ PanelWindow {
 
     RiceNotifications {
         id: notificationCenter
+        onOpenCalendar: date => { root.settingsMenu = ""; Qt.callLater(() => desktopCalendar.open(date)); }
         onCloseRequested: root.settingsMenu = ""
         bar: root
         host: menuLayer
@@ -531,6 +532,13 @@ FileView {
             console.warn("Could not read dock pins:", error);
         }
     }
+}
+
+RiceCalendar {
+    id: desktopCalendar
+    face: root.face
+    theme: appearanceTheme
+    motionEnabled: controls.motionEnabled
 }
 
 RiceUtilities {
