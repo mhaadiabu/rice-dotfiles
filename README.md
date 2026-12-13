@@ -18,7 +18,7 @@ NetworkManager, and wl-clipboard. Control Center uses brightnessctl for the
 backlight, BlueZ for Bluetooth, and GSettings with the GNOME desktop schemas
 for appearance. Optional features use cliphist, swaybg,
 hyprlock, swayidle, swaylock, Dolphin, qt6ct, Kitty, btop, FeatherPad, and
-khal. Swaylock locks the screen before sleep. Check the Niri bindings before
+khal. Check the Niri bindings before
 using them. Terminal, screenshot, and recording
 shortcuts point to specific apps that you can swap for your own.
 
@@ -33,9 +33,20 @@ Set Dolphin as the file manager with
 
 ## Desktop settings
 
-Open Control Center and choose Settings. Changes are saved to
+Open Control Center and choose Desktop settings. Changes are saved to
 `~/.config/rice-settings.json`. You can edit it directly while the shell runs.
 Escape goes back one level inside Control Center and closes standalone menus.
+
+## Lock screen
+
+Hold the eye or F2 to reveal the password at login or on the lock screen.
+Release it to mask the text again.
+
+The lock shortcut, Power menu and before-sleep hook run `rice-lock`. It starts
+a separate Quickshell process using the Wayland session lock and the system
+Hyprlock PAM service. Install Hyprlock, Swaylock and swayidle for this setup.
+The launcher waits for the compositor to confirm the lock. If startup fails,
+it tries Swaylock and then Hyprlock. The fallback screens do not offer reveal.
 
 ## Notifications
 
@@ -71,7 +82,7 @@ in `emojis.LICENSE`.
 - Put a wallpaper in `~/Pictures/Wallpapers/default.jpg`, or select an image
   in the wallpaper picker. Hyprlock uses the greeter images under `~/.config/quickshell/rice-greeter/`.
 - Greeter installation is separate. Review the included greetd configuration
-  and deploy the QML under `/etc/greetd/rice-greeter`. Supply a greeter-readable
+  and deploy both `shell.qml` and `PasswordField.qml` under `/etc/greetd/rice-greeter`. Supply a greeter-readable
   `lock-background.jpg` for the wallpaper. To start at the password field, set
   `defaultUser` and `accountLabel` in the deployed QML. You can place an optional
   `account-avatar.png` beside it.
