@@ -133,7 +133,7 @@ ShellRoot {
 
         Rectangle {
             anchors.fill: parent
-            color: "#24000000"
+            color: "#3928181c"
         }
 
         Text {
@@ -191,38 +191,17 @@ ShellRoot {
             font.pixelSize: 15
         }
 
-        TextField {
+        PasswordField {
             id: entry
             anchors.centerIn: parent
             anchors.verticalCenterOffset: 130 * greeter.layoutScale
-            width: 242
-            height: 40
-            leftPadding: 14
-            rightPadding: 14
             focus: true
             readOnly: greeter.waiting
-            selectByMouse: true
-            horizontalAlignment: TextInput.AlignHCenter
+            secret: greeter.promptOpen ? !greeter.echoResponse : !greeter.otherUser
+            invalid: !!greeter.notice && Qt.colorEqual(greeter.noticeColor, "#ffb1b1")
             placeholderText: greeter.waiting ? "Please wait…" :
                 greeter.promptOpen ? greeter.prompt : greeter.otherUser ? "Username" : "Password"
-            Accessible.name: placeholderText
-            echoMode: (greeter.promptOpen ? !greeter.echoResponse : !greeter.otherUser) ?
-                TextInput.Password : TextInput.Normal
-            inputMethodHints: echoMode === TextInput.Password ?
-                Qt.ImhNoPredictiveText | Qt.ImhSensitiveData : Qt.ImhNoPredictiveText
-            font.family: greeter.typeface
-            font.pixelSize: 15
-            color: "#f5f5f7"
-            placeholderTextColor: "#e3e3e6"
-            selectionColor: "#6ea8fe"
-            selectedTextColor: "#101418"
             onAccepted: greeter.submit()
-            background: Rectangle {
-                radius: height / 2
-                color: "#86141418"
-                border.color: greeter.notice && Qt.colorEqual(greeter.noticeColor, "#ffb1b1") ?
-                    "#ffb1b1" : entry.activeFocus ? "#80ffffff" : "#26ffffff"
-            }
         }
 
         Text {
@@ -263,7 +242,7 @@ ShellRoot {
 
             background: Rectangle {
                 radius: height / 2
-                color: switchButton.hovered ? "#cf141418" : "#86141418"
+                color: switchButton.hovered ? "#cf141418" : "#aa392d30"
                 border.color: switchButton.visualFocus ? "#80ffffff" : "transparent"
             }
         }
