@@ -38,5 +38,4 @@ QtObject {
     readonly property color inverseInk: dark ? "#17202d" : "#ffffff"
     readonly property color error: dark ? "#ff9d95" : "#a52b24"
     readonly property color scrim: dark ? "#60000000" : "#36222d40"
-    readonly property color dock: dark ? "#bc392e31" : "#dfedf0f5"
 }
