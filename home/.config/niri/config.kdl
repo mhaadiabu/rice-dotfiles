@@ -29,8 +29,8 @@ spawn-at-startup "rice-desktop" "start-wallpaper"
 spawn-at-startup "rice-desktop" "start-clipboard"
 spawn-at-startup "kanshi"
 spawn-at-startup "lxqt-policykit-agent"
-// Keep the sleep inhibitor until Swaylock has secured the session.
-spawn-at-startup "swayidle" "-w" "before-sleep" "swaylock -fF"
+// Keep the sleep inhibitor until the compositor has secured the session.
+spawn-at-startup "swayidle" "-w" "before-sleep" "rice-lock"
 spawn-at-startup "xwayland-satellite"
 
 environment {

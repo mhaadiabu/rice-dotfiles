@@ -1,0 +1,19 @@
+#!/bin/sh
+# Return to swayidle only once the compositor has acknowledged a session lock.
+config="$HOME/.config/quickshell/rice-greeter/lock.qml"
+export USER="$(id -un)"
+secure() {
+    [ "$(timeout .4 qs -p "$config" ipc call lock secure 2>/dev/null)" = true ]
+}
+
+if secure; then exit 0; fi
+if [ -r "$config" ] && [ -r /etc/pam.d/hyprlock ]; then
+    qs -n -d -p "$config" >/dev/null 2>&1 &
+    for attempt in $(seq 1 20); do
+        sleep .1
+        if secure; then exit 0; fi
+    done
+fi
+
+# Swaylock forks only after locking. Hyprlock is the last foreground fallback.
+swaylock -fF || exec hyprlock

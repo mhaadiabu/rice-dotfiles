@@ -16,7 +16,7 @@ PanelWindow {
     property bool confirmPower: false
     property string pendingPower: ""
     readonly property var powerActions: [
-        { name: "Lock Screen", key: "L", num: "1", icon: "system-lock-screen.svg", command: ["hyprlock"] },
+        { name: "Lock Screen", key: "L", num: "1", icon: "system-lock-screen.svg", command: ["rice-lock"] },
         { name: "Sleep",       key: "S", num: "2", icon: "system-suspend.svg",     command: ["systemctl", "suspend"] },
         { name: "Log Out",     key: "E", num: "3", icon: "system-log-out.svg",     command: ["niri", "msg", "action", "quit", "--skip-confirmation"], confirm: true },
         { name: "Restart",     key: "R", num: "4", icon: "system-reboot.svg",      command: ["systemctl", "reboot"], confirm: true },

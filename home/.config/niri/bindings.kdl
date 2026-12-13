@@ -6,7 +6,7 @@ binds {
     Mod+V repeat=false hotkey-overlay-title="Clipboard History" { spawn "qs" "ipc" "-c" "rice" "call" "utilities" "toggle" "clipboard"; }
     Mod+Y repeat=false hotkey-overlay-title="Wallpapers" { spawn "qs" "ipc" "-c" "rice" "call" "utilities" "toggle" "wallpaper"; }
     Super+X repeat=false hotkey-overlay-title="Power" { spawn "qs" "ipc" "-c" "rice" "call" "utilities" "toggle" "power"; }
-    Mod+Alt+L repeat=false hotkey-overlay-title="Lock Screen" { spawn "hyprlock"; }
+    Mod+Alt+L repeat=false hotkey-overlay-title="Lock Screen" { spawn "rice-lock"; }
     Ctrl+Shift+R repeat=false hotkey-overlay-title="Rename Workspace" { spawn "rice-desktop" "rename-workspace"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "3%-"; }
     XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1" "@DEFAULT_AUDIO_SINK@" "3%+"; }
