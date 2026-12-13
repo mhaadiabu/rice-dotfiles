@@ -20,6 +20,10 @@ FocusScope {
     property int brightness: -1
     property int pendingBrightness: -1
     property var outputs: []
+    property bool showDisconnected: false
+    readonly property var currentOutput: outputs.find(item => item.active)
+    readonly property var routes: outputs.filter(item => item.available || item.active || showDisconnected)
+    readonly property int disconnected: outputs.filter(item => !item.available && !item.active).length
     property string feedback: ""
     readonly property BluetoothAdapter bluetooth: Bluetooth.defaultAdapter
     property bool hotspot: false
@@ -43,12 +47,14 @@ FocusScope {
             forceActiveFocus();
             feedback = "";
             status.running = true;
-            if (soundOnly) readOutputs.running = true;
+            showDisconnected = false;
+            readOutputs.running = true;
         }
     }
     onSoundOnlyChanged: {
         if (!visible) return;
         forceActiveFocus();
+        showDisconnected = false;
         if (soundOnly) readOutputs.running = true;
         Qt.callLater(() => { if (center.visible) panel.reveal(); });
     }
@@ -118,12 +124,24 @@ FocusScope {
         hotspotAction.running = true;
     }
 
+    Timer {
+        interval: 2000
+        running: center.visible && center.soundOnly
+        repeat: true
+        onTriggered: if (!setOutput.running) readOutputs.running = true
+    }
+
     Process {
         id: readOutputs
+        property string previous: ""
         command: ["python3", Quickshell.shellPath("audio-outputs.py")]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { center.outputs = JSON.parse(text); }
+                if (text === readOutputs.previous) return;
+                try {
+                    center.outputs = JSON.parse(text);
+                    readOutputs.previous = text;
+                }
                 catch (error) { console.warn("Could not read audio outputs:", error); }
             }
         }
@@ -225,14 +243,25 @@ FocusScope {
             anchors { top: parent.top; left: parent.left; right: parent.right; margins: center.theme.menuInset }
             spacing: 0
 
-            RiceMenuLink {
-                face: center.face
-                theme: center.theme
-                forward: false
-                visible: center.soundOnly && center.nested
-                back: true
-                text: "Sound"
-                onClicked: center.back()
+            RowLayout {
+                visible: center.soundOnly
+                Layout.fillWidth: true
+                RiceMenuLink {
+                    visible: center.nested
+                    face: center.face
+                    theme: center.theme
+                    back: true
+                    text: "Sound"
+                    onClicked: center.back()
+                }
+                Label {
+                    visible: !center.nested
+                    Layout.leftMargin: center.theme.rowPadding
+                    Layout.preferredHeight: 34
+                    verticalAlignment: Text.AlignVCenter
+                    text: "Sound"
+                }
+                Item { Layout.fillWidth: true }
             }
 
             ColumnLayout {
@@ -307,7 +336,7 @@ FocusScope {
                 onClicked: center.runHotspot("copy")
             }
 
-            RiceMenuDivider { theme: center.theme; visible: !center.soundOnly || center.nested }
+            RiceMenuDivider { theme: center.theme; visible: !center.soundOnly }
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -391,6 +420,8 @@ FocusScope {
                 forward: true
                 visible: !center.soundOnly
                 text: "Sound output"
+                detail: center.currentOutput?.name ?? ""
+                glyph: "sound"
                 onClicked: center.openSound()
             }
             RiceMenuDivider { theme: center.theme }
@@ -413,82 +444,80 @@ FocusScope {
                 onClicked: center.openPower()
             }
 
-            Label {
-                visible: center.soundOnly && !readOutputs.running && !center.outputs.length
-                text: "No audio outputs available"
-                color: center.theme.muted
-            }
-
             ColumnLayout {
+                visible: center.soundOnly
                 Layout.fillWidth: true
-                visible: center.soundOnly && center.outputs.length > 0
-                spacing: 6
-                Label { Layout.leftMargin: 10; text: "Output"; color: center.theme.muted }
-
-                // Rows sit 4px inside the card, so their radius is the card's minus 4.
-                Rectangle {
+                spacing: 0
+                Label {
+                    Layout.leftMargin: center.theme.rowPadding
+                    Layout.preferredHeight: 30
+                    verticalAlignment: Text.AlignVCenter
+                    text: center.outputs.length ? "Output device" : readOutputs.running ? "Looking for devices…" : "No audio outputs"
+                    color: center.theme.muted
+                    font.pixelSize: 12
+                }
+                RiceListView {
+                    id: outputList
                     Layout.fillWidth: true
-                    implicitHeight: outputList.implicitHeight + 8
-                    radius: center.theme.radiusCard
-                    color: "transparent"
-
-                    RiceListView {
-                        id: outputList
-                        x: 4
-                        y: 4
-                        width: parent.width - 8
-                        implicitHeight: Math.min(count, 6) * 34
-                        clip: true
-                        model: center.outputs
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                        onModelChanged: {
-                            currentIndex = Math.max(0, center.outputs.findIndex(output => output.active));
-                            positionViewAtIndex(currentIndex, ListView.Contain);
+                    implicitHeight: Math.min(count, 6) * 38
+                    clip: true
+                    model: center.routes
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    delegate: Button {
+                        id: outputRow
+                        required property var modelData
+                        required property int index
+                        width: ListView.view.width
+                        height: 38
+                        horizontalPadding: center.theme.rowPadding
+                        onActiveFocusChanged: if (activeFocus) outputList.currentIndex = index
+                        enabled: modelData.available && !setOutput.running
+                        hoverEnabled: true
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checked: modelData.active
+                        Accessible.name: modelData.name
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        background: Rectangle {
+                            radius: center.theme.rowRadius
+                            color: outputRow.hovered || outputRow.visualFocus ? center.theme.hover
+                                : outputRow.modelData.active ? center.theme.tile : "transparent"
                         }
-                        delegate: Button {
-                            id: outputRow
-                            required property var modelData
-                            required property int index
-                            width: ListView.view.width
-                            height: 34
-                            onActiveFocusChanged: if (activeFocus) outputList.currentIndex = index
-                            hoverEnabled: true
-                            horizontalPadding: 10
-                            enabled: !setOutput.running
-                            Accessible.name: modelData.active ? modelData.name + ", current output" : modelData.name
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            background: Rectangle {
-                                radius: center.theme.radiusControl
-                                color: outputRow.hovered || outputRow.visualFocus ? center.theme.hover : outputRow.modelData.active ? center.theme.tile : "transparent"
+                        contentItem: RowLayout {
+                            spacing: 12
+                            opacity: outputRow.modelData.available ? 1 : 0.6
+                            RiceBarGlyph { glyph: outputRow.modelData.glyph; ink: center.theme.secondary }
+                            Text {
+                                Layout.fillWidth: true
+                                text: outputRow.modelData.name
+                                textFormat: Text.PlainText
+                                color: center.theme.ink
+                                elide: Text.ElideRight
+                                font { family: center.face; pixelSize: 13; weight: Font.Medium }
                             }
-                            contentItem: RowLayout {
-                                spacing: 8
-                                Item {
-                                    Layout.preferredWidth: 12
-                                    Layout.preferredHeight: 12
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: 8
-                                        height: 8
-                                        radius: 4
-                                        visible: outputRow.modelData.active
-                                        color: center.theme.accent
-                                    }
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: outputRow.modelData.name
-                                    color: center.theme.ink
-                                    elide: Text.ElideRight
-                                    font { family: center.face; pixelSize: 13 }
-                                }
+                            Text {
+                                visible: !outputRow.modelData.available
+                                text: "Disconnected"
+                                color: center.theme.muted
+                                font { family: center.face; pixelSize: 12 }
                             }
-                            onClicked: {
-                                setOutput.command = ["wpctl", "set-default", String(modelData.id)];
-                                setOutput.running = true;
-                            }
+                            RiceBarGlyph { visible: outputRow.modelData.active; glyph: "check"; ink: center.theme.ink }
+                        }
+                        onClicked: {
+                            if (modelData.active) return;
+                            center.feedback = "";
+                            setOutput.command = ["python3", Quickshell.shellPath("audio-outputs.py"), modelData.sink, modelData.port];
+                            setOutput.running = true;
                         }
                     }
+                }
+                RiceMenuLink {
+                    theme: center.theme
+                    face: center.face
+                    visible: center.disconnected > 0
+                    text: center.showDisconnected ? "Hide disconnected" : "Show disconnected"
+                    detail: String(center.disconnected)
+                    forward: false
+                    onClicked: center.showDisconnected = !center.showDisconnected
                 }
             }
 

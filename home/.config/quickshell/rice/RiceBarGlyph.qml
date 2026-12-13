@@ -53,6 +53,21 @@ Canvas {
         }
 
         switch (glyph) {
+        case "check":
+            line([[2.5, 9], [6.5, 13], [14.5, 4]]);
+            break;
+        case "display":
+            pill(1, 2, 15, 10);
+            line([[8.5, 12], [8.5, 15]]);
+            line([[5, 15], [12, 15]]);
+            break;
+        case "headphones":
+            ctx.beginPath();
+            ctx.arc(8.5, 8.5, 6.5, Math.PI, 2 * Math.PI);
+            ctx.stroke();
+            pill(2, 8, 3, 6);
+            pill(12, 8, 3, 6);
+            break;
         case "back":
             line([[10, 4.5], [6, 8.5], [10, 12.5]]);
             break;
