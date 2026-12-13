@@ -31,6 +31,7 @@ Button {
         }
         Text {
             text: link.text
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             color: link.theme.ink
             elide: Text.ElideRight

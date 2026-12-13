@@ -57,10 +57,7 @@ PanelWindow {
         settingsMenu = menu;
     }
     function back() {
-        if (settingsMenu === "wifi" && networks.selected && !networks.joining) {
-            networks.reset();
-            return;
-        }
+        if (settingsMenu === "wifi" && networks.goBack()) return;
         settingsMenu = fromControls ? "controls" : "";
         fromControls = false;
     }

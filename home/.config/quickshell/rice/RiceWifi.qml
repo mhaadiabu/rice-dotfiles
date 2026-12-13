@@ -26,6 +26,15 @@ FocusScope {
     implicitHeight: contents.implicitHeight + theme.menuInset * 2
     required property bool motionEnabled
 
+    function goBack() {
+        if (profiles.browsing) profiles.back();
+        else if (selected && !joining) reset();
+        else return false;
+        return true;
+    }
+
+    onConnectedNetworkChanged: if (visible) Qt.callLater(profiles.refresh)
+
     function supportsPassword(network) {
         return [WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(network.security);
     }
@@ -33,7 +42,9 @@ FocusScope {
     function securityLabel(network) {
         if (network.security === WifiSecurityType.Open) return "Open network";
         if (network.security === WifiSecurityType.Owe) return "Enhanced Open";
-        if (supportsPassword(network)) return "Password protected";
+        if (network.security === WifiSecurityType.Sae) return "WPA3 Personal";
+        if (network.security === WifiSecurityType.Wpa2Psk) return "WPA2 Personal";
+        if (network.security === WifiSecurityType.WpaPsk) return "WPA Personal";
         if ([WifiSecurityType.WpaEap, WifiSecurityType.Wpa2Eap, WifiSecurityType.Wpa3SuiteB192].includes(network.security))
             return "Enterprise network";
         return "Secured network";
@@ -84,8 +95,8 @@ FocusScope {
     }
 
     onVisibleChanged: {
-        if (visible) { forceActiveFocus(); scanWait.restart(); }
-        else if (!joining) reset();
+        if (visible) { forceActiveFocus(); scanWait.restart(); profiles.refresh(); }
+        else { profiles.reset(); if (!joining) reset(); }
     }
     onRadioOnChanged: { if (!radioOn) reset(); else if (visible) scanWait.restart(); }
     onSelectedChanged: if (!selected && phase !== "idle") reset()
@@ -147,7 +158,7 @@ FocusScope {
         bottomPadding: 6
         palette.buttonText: primary && enabled ? wifi.theme.inverseInk : wifi.theme.ink
         background: Rectangle {
-            radius: wifi.theme.radiusControl
+            radius: wifi.theme.rowRadius
             color: control.primary ? (control.enabled ? wifi.theme.ink : wifi.theme.card)
                 : control.hovered || control.visualFocus ? wifi.theme.hover : wifi.theme.card
         }
@@ -185,9 +196,20 @@ FocusScope {
             x: wifi.theme.menuInset
             y: wifi.theme.menuInset
             width: parent.width - wifi.theme.menuInset * 2
-            spacing: wifi.theme.gap
+            spacing: 3
+
+            RiceWifiProfiles {
+                id: profiles
+                theme: wifi.theme
+                face: wifi.face
+                device: wifi.adapter?.name ?? ""
+                radioOn: wifi.radioOn
+                strength: wifi.connectedNetwork?.signalStrength ?? 0
+                security: wifi.connectedNetwork ? wifi.securityLabel(wifi.connectedNetwork) : ""
+            }
 
             RowLayout {
+                visible: !profiles.browsing
                 Layout.fillWidth: true
 
                 RiceMenuLink {
@@ -204,7 +226,8 @@ FocusScope {
                     Layout.fillWidth: true
                     text: "Wi-Fi"
                     color: wifi.theme.ink
-                    font.pixelSize: 17
+                    Layout.leftMargin: wifi.theme.rowPadding
+                    font.pixelSize: 14
                     font.weight: Font.DemiBold
                 }
 
@@ -242,56 +265,48 @@ FocusScope {
 
             Caption {
                 Layout.fillWidth: true
-                visible: !wifi.radioOn || !wifi.adapter
+                visible: !profiles.browsing && (!wifi.radioOn || !wifi.adapter)
+                Layout.margins: 10
                 text: !wifi.adapter ? "Wi-Fi adapter unavailable"
                     : !Networking.wifiHardwareEnabled ? "Wi-Fi is blocked by hardware" : "Wi-Fi is off"
             }
 
-            Rectangle {
-                visible: wifi.radioOn && wifi.connectedNetwork !== null
-                Layout.fillWidth: true
-                Layout.preferredHeight: 46
-                color: wifi.theme.card
-                radius: 8
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    Rectangle { width: 6; height: 6; radius: 3; color: wifi.theme.accent }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        Caption {
-                            Layout.fillWidth: true
-                            text: wifi.connectedNetwork?.name ?? ""
-                            color: wifi.theme.ink
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                        }
-                        Caption { text: "Connected"; font.pixelSize: 11 }
-                    }
-
-                    Signal { strength: wifi.connectedNetwork?.signalStrength ?? 0 }
-                }
+            RiceMenuLink {
+                visible: !profiles.browsing && wifi.radioOn && !!wifi.connectedNetwork && !wifi.selected
+                theme: wifi.theme
+                face: wifi.face
+                glyph: "check"
+                text: wifi.connectedNetwork?.name ?? ""
+                detail: "Connected"
+                enabled: !!profiles.info.uuid
+                onClicked: profiles.uuid = profiles.info.uuid
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: wifi.radioOn && wifi.adapter !== null && wifi.phase === "idle"
-                spacing: 6
-
-                Caption { Layout.leftMargin: 11; text: "Nearby networks"; font.pixelSize: 12 }
+                visible: !profiles.browsing && wifi.radioOn && !!wifi.adapter && wifi.phase === "idle"
+                spacing: 0
+                RiceMenuDivider { theme: wifi.theme }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Caption { Layout.leftMargin: wifi.theme.rowPadding; Layout.fillWidth: true; text: "Nearby networks"; font.pixelSize: 12 }
+                    Action {
+                        text: profiles.busy ? "Refreshing…" : "Refresh"
+                        enabled: !profiles.busy
+                        onClicked: {
+                            scanWait.restart();
+                            profiles.run("refresh networks", ["device", "wifi", "rescan", "ifname", profiles.device]);
+                        }
+                    }
+                }
                 Caption {
                     Layout.fillWidth: true
                     Layout.leftMargin: 11
+                    Layout.topMargin: 7
+                    Layout.bottomMargin: 7
                     visible: nearby.count === 0
                     text: scanWait.running ? "Looking for networks…" : "No other networks found"
                 }
-                // Rows sit 4px inside the card, so their radius is the card's minus 4.
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: nearby.height + 8
@@ -301,9 +316,8 @@ FocusScope {
                 RiceListView {
                     id: nearby
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                    x: 4
                     y: 4
-                    width: parent.width - 8
+                    width: parent.width
                     height: Math.min(count * 46, 230)
                     visible: count > 0
                     clip: true
@@ -321,7 +335,7 @@ FocusScope {
                         required property WifiNetwork modelData
                         width: ListView.view.width
                         height: 46
-                        horizontalPadding: 10
+                        horizontalPadding: wifi.theme.rowPadding
                         verticalPadding: 3
                         Accessible.name: modelData.name + ", " + wifi.securityLabel(modelData)
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -344,7 +358,7 @@ FocusScope {
                             Signal { strength: networkButton.modelData.signalStrength }
                         }
                         background: Rectangle {
-                            radius: wifi.theme.radiusControl
+                            radius: wifi.theme.rowRadius
                             color: networkButton.hovered || networkButton.visualFocus ? wifi.theme.hover : "transparent"
                         }
                     }
@@ -352,8 +366,24 @@ FocusScope {
                 }
             }
 
+            Caption {
+                visible: !profiles.browsing && !!profiles.feedback
+                text: profiles.feedback
+                color: wifi.theme.error
+                Layout.leftMargin: wifi.theme.rowPadding
+            }
+            RiceMenuDivider { theme: wifi.theme; visible: !profiles.browsing && !wifi.selected }
+            RiceMenuLink {
+                theme: wifi.theme
+                face: wifi.face
+                visible: !profiles.browsing && !wifi.selected
+                text: "Saved networks"
+                detail: String(profiles.list.length)
+                onClicked: profiles.saved = true
+            }
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.margins: 7
                 visible: wifi.radioOn && wifi.selected !== null
                 spacing: 8
 
@@ -397,7 +427,7 @@ FocusScope {
                         onAccepted: wifi.join()
                         background: Rectangle {
                             color: wifi.theme.card
-                            radius: wifi.theme.radiusControl
+                            radius: wifi.theme.rowRadius
                             border.color: secret.activeFocus ? wifi.theme.accent : wifi.theme.outline
                         }
                     }
