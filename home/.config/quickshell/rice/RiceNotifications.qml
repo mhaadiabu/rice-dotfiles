@@ -142,6 +142,17 @@ Scope {
         }
     }
 
+    // Niri and the file monitor can report the same screenshot in either order.
+    property double lastCapture: 0
+    function isCaptureMessage(notice) {
+        return notice?.summary === "Screenshot captured"
+            && notice.body.includes("paste the image from the clipboard");
+    }
+    function captureSaved() {
+        lastCapture = Date.now();
+        if (isCaptureMessage(bannerNotice)) bannerNotice.expire();
+    }
+
     NotificationServer {
         id: server
         actionsSupported: true
@@ -151,6 +162,10 @@ Scope {
         onNotification: notice => {
             notice.tracked = true;
             if (notice.lastGeneration) return;
+            if (isCaptureMessage(notice) && Date.now() - center.lastCapture < 1000) {
+                notice.expire();
+                return;
+            }
             const id = notice.id;
             if (!(id in center.received))
                 notice.closed.connect(() => { delete center.received[id]; });

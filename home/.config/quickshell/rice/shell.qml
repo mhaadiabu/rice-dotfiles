@@ -535,6 +535,7 @@ FileView {
 }
 
 RiceCaptures {
+    onScreenshotSaved: notificationCenter.captureSaved()
     face: root.face
     theme: appearanceTheme
     motionEnabled: controls.motionEnabled

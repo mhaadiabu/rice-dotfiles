@@ -11,6 +11,7 @@ PanelWindow {
     required property RiceTheme theme
     required property bool motionEnabled
     required property bool quiet
+    signal screenshotSaved()
     readonly property int cardHeight: 74
     readonly property int step: hover.hovered ? cardHeight + 7 : 8
     anchors { bottom: true }
@@ -36,6 +37,7 @@ PanelWindow {
             onRead: line => {
                 if (deck.quiet) return;
                 const capture = JSON.parse(line);
+                if (!capture.video) deck.screenshotSaved();
                 for (let i = captures.count - 1; i >= 0; --i)
                     if (captures.get(i).path === capture.path) captures.remove(i);
                 captures.insert(0, capture);
