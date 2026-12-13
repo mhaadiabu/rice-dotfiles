@@ -30,14 +30,22 @@ case "${1:-}" in
     ;;
   start-clipboard)
     if command -v cliphist >/dev/null; then
-      exec systemctl --user start rice-clipboard.service
+      exec systemctl --user start rice-clipboard.service rice-clipboard-images.service
     fi
     ;;
   paste-history)
     case "$2" in
       ''|*[!0-9]*) exit 2 ;;
     esac
-    printf '%s\n' "$2" | cliphist decode | wl-copy
+    # Decode first so a failed lookup cannot replace the clipboard with nothing.
+    temporary=$(mktemp)
+    trap 'rm -f -- "$temporary"' EXIT
+    printf '%s' "$2" | cliphist decode > "$temporary"
+    mime=$(file --brief --mime-type -- "$temporary")
+    case "$mime" in
+      text/*) mime='text/plain;charset=utf-8' ;;
+    esac
+    wl-copy --type "$mime" < "$temporary"
     ;;
   notes)
     mkdir -p "$data_dir/notes"

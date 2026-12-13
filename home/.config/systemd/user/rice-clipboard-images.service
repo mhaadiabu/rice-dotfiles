@@ -1,0 +1,8 @@
+[Unit]
+Description=Wayland clipboard history
+PartOf=graphical-session.target
+ConditionFileIsExecutable=/usr/bin/cliphist
+
+[Service]
+ExecStart=/usr/bin/wl-paste --type image --watch /usr/bin/cliphist store
+Restart=on-failure

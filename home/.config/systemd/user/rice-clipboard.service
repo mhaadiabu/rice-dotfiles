@@ -1,8 +1,8 @@
 [Unit]
-Description=Wayland clipboard history
+Description=Wayland text clipboard history
 PartOf=graphical-session.target
-ConditionPathIsExecutable=/usr/bin/cliphist
+ConditionFileIsExecutable=/usr/bin/cliphist
 
 [Service]
-ExecStart=/usr/bin/wl-paste --watch /usr/bin/cliphist store
+ExecStart=/usr/bin/wl-paste --type text --watch /usr/bin/cliphist store
 Restart=on-failure
