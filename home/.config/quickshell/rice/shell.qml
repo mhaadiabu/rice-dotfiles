@@ -319,6 +319,12 @@ PanelWindow {
     // One layer below the bar keeps its triggers outside the dismissal area.
     PanelWindow {
         id: menus
+        BackgroundEffect.blurRegion: Region {
+            item: root.settingsMenu === "notifications" ? notificationCenter.menuItem
+                : root.settingsMenu === "desktop" ? desktopSettings
+                : root.settingsMenu === "wifi" ? networks : controls
+            radius: root.settingsMenu === "notifications" ? appearanceTheme.radiusPanel : appearanceTheme.menuRadius
+        }
         screen: root.screen
         anchors { top: true; right: true; bottom: true; left: true }
         margins.top: root.height
@@ -341,6 +347,7 @@ PanelWindow {
             }
 
             RiceSettings {
+                id: desktopSettings
                 theme: appearanceTheme
                 face: root.face
                 options: options

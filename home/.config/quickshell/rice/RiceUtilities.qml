@@ -8,6 +8,7 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: panel
+    BackgroundEffect.blurRegion: Region { item: card; radius: card.radius }
     required property string face
     required property RiceTheme theme
     required property bool motionEnabled

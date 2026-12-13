@@ -13,6 +13,7 @@ Scope {
     required property date today
     required property string face
     required property RiceTheme theme
+    readonly property Item menuItem: popup
     required property Item host
     required property bool motionEnabled
     required property bool shown
@@ -464,6 +465,7 @@ Scope {
     }
 
     FocusScope {
+        id: popup
         parent: center.host
         visible: center.shown
         x: Math.round(center.trigger.x + (center.trigger.width - width) / 2)

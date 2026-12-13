@@ -13,12 +13,12 @@ Button {
     property string detail: ""
     Layout.fillWidth: true
     implicitHeight: 34
-    horizontalPadding: 11
+    horizontalPadding: theme.rowPadding
     hoverEnabled: true
     Accessible.name: back ? "Back to Control Center" : text + (detail ? ", " + detail : "")
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     background: Rectangle {
-        radius: 7
+        radius: link.theme.rowRadius
         color: link.hovered || link.visualFocus ? link.theme.hover : "transparent"
     }
     contentItem: RowLayout {

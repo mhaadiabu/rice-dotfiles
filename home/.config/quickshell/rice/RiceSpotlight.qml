@@ -6,6 +6,7 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: spotlight
+    BackgroundEffect.blurRegion: Region { item: surface; radius: surface.radius }
 
     required property RiceTheme theme
     required property bool motionEnabled

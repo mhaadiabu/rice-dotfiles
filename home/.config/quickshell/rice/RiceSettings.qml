@@ -30,7 +30,7 @@ RiceMenuSurface {
         Accessible.checked: active
         onClicked: panel.options[keyName] = !active
         background: Rectangle {
-            radius: panel.theme.radiusControl
+            radius: panel.theme.rowRadius
             color: row.hovered || row.visualFocus ? panel.theme.hover : "transparent"
         }
         contentItem: RowLayout {
@@ -68,12 +68,12 @@ RiceMenuSurface {
         RiceMenuLink { text: "Desktop settings"; back: true; theme: panel.theme; face: panel.face; onClicked: panel.back() }
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: rows.implicitHeight + 8
+            implicitHeight: rows.implicitHeight
             color: "transparent"
             radius: panel.theme.radiusCard
             ColumnLayout {
                 id: rows
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 4 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 0 }
                 spacing: 0
                 Setting { text: "Focused window title"; keyName: "windowTitle" }
                 Setting { text: "CPU and memory"; keyName: "stats" }

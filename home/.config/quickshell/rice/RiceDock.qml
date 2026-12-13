@@ -7,6 +7,13 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: dock
+    BackgroundEffect.blurRegion: Region {
+        x: pointerArea.x
+        y: pointerArea.y + tray.y + lift.y
+        width: tray.width
+        height: tray.height
+        radius: tray.radius
+    }
 
     required property RiceTheme theme
 
@@ -190,6 +197,7 @@ PanelWindow {
             enabled: dock.shown
 
             transform: Translate {
+                id: lift
                 y: dock.shown ? 0 : tray.height + dock.bottomGap
                 Behavior on y {
                     enabled: !dock.overviewOpen && !dock.reduceMotion
