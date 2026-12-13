@@ -3,6 +3,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import Quickshell.Services.Notifications
 
 Scope {
@@ -205,26 +206,41 @@ Scope {
         bottomPadding: 4
         palette.buttonText: center.theme.secondary
         background: Rectangle {
-            radius: center.theme.radiusControl
+            radius: center.theme.rowRadius
             color: control.hovered || control.visualFocus || control.down ? center.theme.hover : "transparent"
         }
     }
 
     component NoticeCard: Item {
         id: card
-        property real cornerRadius: center.theme.radiusCard
+        readonly property Item surface: cardSurface
+        property var capture: null
+        property bool floating: false
+        property bool tucked: false
+        signal captureDismissed()
         required property Notification notice
         property bool expanded: false
-        readonly property bool canExpand: sourceText.truncated || titleText.truncated || bodyText.truncated || actions.some(action => action.identifier !== "default")
-        readonly property var actions: Array.from(notice?.actions ?? [])
+        readonly property bool canExpand: !capture && (sourceText.truncated || titleText.truncated || bodyText.truncated || actions.some(action => action.identifier !== "default"))
+        readonly property var actions: capture
+            ? [{identifier: "default"}, {identifier: "folder", text: "Show in folder"}]
+            : Array.from(notice?.actions ?? [])
         readonly property var primaryAction: actions.find(action => action.identifier === "default")
 
         function activate(action) {
+            if (capture) {
+                Quickshell.execDetached(action.identifier === "default"
+                    ? ["xdg-open", capture.path] : ["dolphin", "--select", capture.path]);
+                dismiss();
+                return;
+            }
             if (center.shown) center.closeRequested();
             if (center.bannerNotice === notice) center.bannerNotice = null;
             action.invoke();
         }
-        readonly property var display: center.presentation(notice)
+        readonly property var display: capture ? {
+            name: capture.video ? "Screen recording" : "Screenshot",
+            summary: capture.name, message: "", icon: capture.video ? "" : capture.uri
+        } : center.presentation(notice)
         readonly property string appName: display.name
         readonly property string summary: display.summary
         readonly property string message: display.message
@@ -236,6 +252,10 @@ Scope {
         readonly property real dismissDistance: Math.min(104, width * 0.28)
 
         function dismiss() {
+            if (capture) {
+                captureDismissed();
+                return;
+            }
             const closing = notice;
             if (closing && center.bannerNotice === closing) {
                 bannerTimer.stop();
@@ -287,7 +307,7 @@ Scope {
 
             onWheel: event => {
                 const delta = event.pixelDelta;
-                event.accepted = Boolean(card.notice) && Math.abs(delta.x) > Math.abs(delta.y);
+                event.accepted = Boolean(card.notice || card.capture) && Math.abs(delta.x) > Math.abs(delta.y);
                 if (!event.accepted || card.dismissing) return;
                 settle.stop();
                 card.swipeX = Math.max(-card.width, Math.min(card.width, card.swipeX + delta.x * 2.5));
@@ -299,7 +319,7 @@ Scope {
             id: drag
             target: null
             yAxis.enabled: false
-            enabled: Boolean(card.notice) && !card.dismissing
+            enabled: Boolean(card.notice || card.capture) && !card.dismissing
             onActiveChanged: {
                 if (active) {
                     wheelEnd.stop();
@@ -316,8 +336,9 @@ Scope {
 
         Rectangle {
             anchors.fill: parent
-            color: center.theme.card
-            radius: card.cornerRadius
+            id: cardSurface
+            color: card.floating ? center.theme.surface : center.theme.card
+            radius: card.floating ? center.theme.menuRadius : center.theme.radiusCard
             border.color: cardTarget.activeFocus ? center.theme.accent : center.theme.line
 
             MouseArea {
@@ -341,35 +362,48 @@ Scope {
             transform: Translate { x: card.swipeX }
 
             Rectangle {
-                x: 11
-                y: 11
-                width: 30
-                height: 30
-                radius: center.theme.radiusControl
-                color: appIcon.status === Image.Ready ? "transparent" : center.theme.selected
+                id: iconFrame
+                opacity: card.tucked ? 0 : 1
+                x: 12
+                y: 12
+                width: card.capture ? 60 : 32
+                height: card.capture ? 46 : 32
+                radius: center.theme.rowRadius
+                color: card.capture ? center.theme.tile
+                    : appIcon.status === Image.Ready ? "transparent" : center.theme.selected
 
                 Image {
                     id: appIcon
                     anchors.fill: parent
+                    anchors.margins: card.capture ? 4 : 0
                     source: card.display.icon
-                    sourceSize: Qt.size(60, 60)
+                    asynchronous: !!card.capture
+                    sourceSize: Qt.size(2 * parent.width, 2 * parent.height)
                     fillMode: Image.PreserveAspectFit
+                }
+
+                RiceBarGlyph {
+                    visible: !!card.capture && appIcon.status !== Image.Ready
+                    anchors.centerIn: parent
+                    glyph: card.capture?.video ? "record" : "wallpaper"
+                    ink: center.theme.secondary
                 }
 
                 Text {
                     anchors.centerIn: parent
-                    visible: appIcon.status !== Image.Ready
+                    visible: !card.capture && appIcon.status !== Image.Ready
                     text: card.appName.charAt(0).toUpperCase()
                     color: center.theme.ink
                     font.family: center.face
-                    font.pixelSize: 15
-                    font.weight: Font.DemiBold
+                    font.pixelSize: 14
+                    font.weight: Font.Medium
                 }
             }
 
             ColumnLayout {
                 id: content
-                x: 51
+                opacity: card.tucked ? 0 : 1
+                x: iconFrame.x + iconFrame.width + 10
                 y: 10
                 width: parent.width - x - 10
                 spacing: 4
@@ -426,12 +460,12 @@ Scope {
                     text: card.summary
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                    maximumLineCount: card.expanded ? 2147483647 : 2
-                    elide: Text.ElideRight
+                    maximumLineCount: card.expanded ? 2147483647 : card.capture ? 1 : 2
+                    elide: card.capture ? Text.ElideMiddle : Text.ElideRight
                     color: center.theme.ink
                     font.family: center.face
-                    font.pixelSize: 15
-                    font.weight: Font.DemiBold
+                    font.pixelSize: 14
+                    font.weight: Font.Medium
                 }
 
                 Text {
@@ -451,13 +485,15 @@ Scope {
                 Flow {
                     Layout.fillWidth: true
                     Layout.topMargin: 4
-                    visible: card.expanded && card.actions.length > 0
+                    visible: (card.expanded || !!card.capture) && card.actions.length > 0
                     spacing: 6
 
                     Repeater {
                         model: card.actions
                         SmallButton {
                             id: action
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
                             leftPadding: 12
                             rightPadding: 12
                             topPadding: 5
@@ -478,7 +514,7 @@ Scope {
                             }
 
                             background: Rectangle {
-                                radius: center.theme.radiusControl
+                                radius: center.theme.rowRadius
                                 color: action.hovered || action.visualFocus || action.down ? center.theme.selected
                                     : action.primary ? center.theme.hover : "transparent"
                                 border.color: action.primary ? "transparent" : center.theme.line
@@ -693,7 +729,68 @@ Scope {
         }
     }
 
+    RiceCaptures {
+        id: deck
+        theme: center.theme
+        screen: center.bar.screen
+        implicitWidth: bannerWindow.implicitWidth
+        bannerOffset: bannerWindow.visible ? bannerWindow.height + 8 : 0
+        quiet: center.dnd || center.shown
+        onScreenshotSaved: center.captureSaved()
+
+        cardDelegate: NoticeCard {
+            id: preview
+            required property int index
+            required property string name
+            required property string path
+            required property string uri
+            required property bool video
+            notice: null
+            capture: ({ name, path, uri, video })
+            floating: true
+            tucked: index > 0 && !deck.expanded
+            enabled: !tucked && !fade.running
+            width: parent.width
+            height: deck.cardHeight
+            y: index * deck.step
+            z: -index
+            scale: tucked ? 1 - index * 0.045 : 1
+            Behavior on y { enabled: center.motionEnabled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on scale { enabled: center.motionEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Component.onCompleted: if (center.motionEnabled) enter.start()
+            NumberAnimation {
+                id: enter
+                target: preview
+                property: "opacity"
+                from: 0; to: 1; duration: 150
+            }
+            onCaptureDismissed: {
+                if (dismissing || !center.motionEnabled) deck.remove(index);
+                else fade.start();
+            }
+            NumberAnimation {
+                id: fade
+                target: preview
+                property: "opacity"
+                to: 0; duration: 130
+                onFinished: deck.remove(preview.index)
+            }
+            Timer {
+                interval: 7000
+                running: !deck.expanded && !preview.interacting
+                onTriggered: preview.dismiss()
+            }
+        }
+    }
+
     PanelWindow {
+        id: bannerWindow
+        BackgroundEffect.blurRegion: Region {
+            x: Math.round(banner.swipeX)
+            width: bannerScroll.width
+            height: bannerScroll.height
+            radius: center.theme.menuRadius
+        }
         anchors { top: true; right: true }
         margins { top: center.theme.popoverTop; right: center.theme.popoverSide }
         exclusiveZone: 0
@@ -718,7 +815,7 @@ Scope {
                 id: banner
                 width: parent.width
                 height: implicitHeight
-                cornerRadius: 20
+                floating: true
                 notice: center.bannerNotice
                 onInteractingChanged: center.updateTimer()
             }

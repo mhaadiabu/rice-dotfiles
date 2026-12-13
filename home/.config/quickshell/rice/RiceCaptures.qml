@@ -1,32 +1,42 @@
 import QtQuick
-import QtQuick.Controls.Basic
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
 PanelWindow {
     id: deck
-    required property string face
     required property RiceTheme theme
-    required property bool motionEnabled
     required property bool quiet
+    required property Component cardDelegate
+    required property int bannerOffset
     signal screenshotSaved()
-    readonly property int cardHeight: 74
-    readonly property int step: hover.hovered ? cardHeight + 7 : 8
-    anchors { bottom: true }
-    margins.bottom: 22
-    exclusionMode: ExclusionMode.Ignore
+    readonly property bool expanded: hover.hovered
+    readonly property int cardHeight: 100
+    readonly property int step: expanded ? cardHeight + 7 : 8
+
+    anchors { top: true; right: true }
+    margins { top: theme.popoverTop + bannerOffset; right: theme.popoverSide }
+    exclusiveZone: 0
     WlrLayershell.namespace: "rice-captures"
-    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     color: "transparent"
     visible: captures.count > 0
-    implicitWidth: Math.min(screen.width - 32, 458)
-    implicitHeight: 3 * (cardHeight + 7)
-    mask: Region { item: stack; radius: 19 }
-    BackgroundEffect.blurRegion: Region { item: stack; radius: 19 }
+    implicitHeight: cardHeight + Math.max(0, captures.count - 1) * step
+    mask: Region { item: stack; radius: deck.theme.menuRadius }
+    // Keep the gaps clear as cards fan out and follow the swipe.
+    function cardAt(index) {
+        return index < cards.count ? cards.itemAt(index) : null;
+    }
+    BackgroundEffect.blurRegion: Region {
+        Region { item: deck.cardAt(0)?.surface ?? null; radius: deck.theme.menuRadius }
+        Region { item: deck.cardAt(1)?.surface ?? null; radius: deck.theme.menuRadius }
+        Region { item: deck.cardAt(2)?.surface ?? null; radius: deck.theme.menuRadius }
+    }
     onQuietChanged: if (quiet) captures.clear()
+
+    function remove(index) {
+        if (index >= 0 && index < captures.count) captures.remove(index);
+    }
 
     ListModel { id: captures }
     Process {
@@ -46,152 +56,14 @@ PanelWindow {
         }
     }
 
-    component Action: Button {
-        id: button
-        hoverEnabled: true
-        horizontalPadding: 11
-        implicitHeight: 30
-        HoverHandler { cursorShape: Qt.PointingHandCursor }
-        background: Rectangle {
-            radius: 15
-            color: button.hovered ? deck.theme.selected : deck.theme.hover
-            border.color: deck.theme.line
-        }
-        contentItem: Text {
-            text: button.text
-            color: deck.theme.ink
-            font { family: deck.face; pixelSize: 12; weight: Font.Medium }
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignHCenter
-        }
-    }
-
     Item {
         id: stack
-        anchors.bottom: parent.bottom
-        width: parent.width
-        height: deck.cardHeight + Math.max(0, captures.count - 1) * deck.step
+        anchors.fill: parent
         HoverHandler { id: hover; blocking: false }
-
         Repeater {
+            id: cards
             model: captures
-            delegate: Rectangle {
-                id: card
-                required property int index
-                required property string name
-                required property string path
-                required property string uri
-                required property bool video
-                property bool leaving: false
-                width: parent.width
-                height: deck.cardHeight
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: index * deck.step
-                z: -index
-                radius: 19
-                border.color: deck.theme.line
-                color: deck.theme.surface
-                border.width: 1
-                scale: hover.hovered ? 1 : 1 - index * 0.045
-                opacity: leaving ? 0 : 1
-                transform: Translate { y: card.leaving ? 12 : 0; Behavior on y { NumberAnimation { duration: deck.motionEnabled ? 140 : 0 } } }
-                Behavior on anchors.bottomMargin { enabled: deck.motionEnabled; NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
-                Behavior on scale { enabled: deck.motionEnabled; NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
-                Behavior on opacity { enabled: deck.motionEnabled; NumberAnimation { duration: 140 } }
-                Component.onCompleted: if (deck.motionEnabled) enter.start()
-                NumberAnimation {
-                    id: enter
-                    target: card
-                    property: "opacity"
-                    from: 0; to: 1; duration: 160
-                }
-
-                function dismiss() {
-                    if (leaving) return;
-                    leaving = true;
-                    removeDelay.start();
-                }
-                function open() {
-                    Quickshell.execDetached(["xdg-open", path]);
-                    dismiss();
-                }
-                Timer {
-                    interval: 7000
-                    running: !hover.hovered && !card.leaving
-                    onTriggered: card.dismiss()
-                }
-                Timer {
-                    id: removeDelay
-                    interval: deck.motionEnabled ? 150 : 1
-                    onTriggered: if (card.index >= 0) captures.remove(card.index)
-                }
-
-                RowLayout {
-                    visible: card.index === 0 || hover.hovered
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 10
-                    Rectangle {
-                        Layout.preferredWidth: 76
-                        Layout.fillHeight: true
-                        color: deck.theme.tile
-                        radius: card.radius - 10
-                        Image {
-                            id: thumbnail
-                            anchors.fill: parent
-                            anchors.margins: 3
-                            visible: !card.video
-                            source: card.video ? "" : card.uri
-                            asynchronous: true
-                            sourceSize: Qt.size(152, 108)
-                            fillMode: Image.PreserveAspectFit
-                        }
-                        RiceBarGlyph {
-                            visible: card.video || thumbnail.status !== Image.Ready
-                            anchors.centerIn: parent
-                            glyph: card.video ? "record" : "wallpaper"
-                            ink: deck.theme.secondary
-                        }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: card.open() }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 3
-                        Text {
-                            text: card.video ? "Screen recording" : "Screenshot"
-                            color: deck.theme.ink
-                            font { family: deck.face; pixelSize: 13; weight: Font.Medium }
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: card.name
-                            textFormat: Text.PlainText
-                            elide: Text.ElideMiddle
-                            color: deck.theme.muted
-                            font { family: deck.face; pixelSize: 12 }
-                        }
-                    }
-                    Action { text: "Open"; onClicked: card.open() }
-                    Action {
-                        text: "Show in folder"
-                        onClicked: {
-                            Quickshell.execDetached(["dolphin", "--select", card.path]);
-                            card.dismiss();
-                        }
-                    }
-                }
-                Action {
-                    visible: hover.hovered
-                    text: "×"
-                    Accessible.name: "Dismiss"
-                    onClicked: card.dismiss()
-                    width: 24
-                    height: 24
-                    horizontalPadding: 0
-                    background: Rectangle { radius: 12; color: deck.theme.card; border.color: deck.theme.line }
-                }
-            }
+            delegate: deck.cardDelegate
         }
     }
 }
