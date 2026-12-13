@@ -12,6 +12,9 @@ PanelWindow {
     required property RiceTheme theme
     required property bool motionEnabled
     property string mode: ""
+    property int barOffset: 0
+    readonly property bool dropdown: barOffset > 0 && mode === "power" && !confirmPower
+    signal backToControls()
     property var items: []
     property bool confirmPower: false
     property string pendingPower: ""
@@ -31,7 +34,8 @@ PanelWindow {
     color: "transparent"
     visible: mode !== ""
 
-    function toggle(next) {
+    function toggle(next, offset = 0) {
+        barOffset = offset;
         if (mode === next) {
             mode = "";
             return;
@@ -90,7 +94,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: panel.theme.scrim
+        color: panel.dropdown ? "transparent" : panel.theme.scrim
     }
 
     TapHandler {
@@ -107,12 +111,13 @@ PanelWindow {
     RiceMenuSurface {
         id: card
         motionEnabled: panel.motionEnabled
-        revealOrigin: Item.Center
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 40, panel.mode === "power" ? 330 : 550)
-        height: Math.min(parent.height - 52, body.implicitHeight + 32)
+        revealOrigin: panel.dropdown ? Item.TopRight : Item.Center
+        x: panel.dropdown ? parent.width - width - panel.theme.popoverSide : Math.round((parent.width - width) / 2)
+        y: panel.dropdown ? panel.barOffset + panel.theme.popoverTop : Math.round((parent.height - height) / 2)
+        width: Math.min(parent.width - 40, panel.dropdown ? panel.theme.menuWidth : panel.mode === "power" ? 330 : 550)
+        height: Math.min(parent.height - 52, body.implicitHeight + 2 * body.anchors.margins)
         color: panel.theme.surface
-        radius: panel.theme.radiusPanel
+        radius: panel.dropdown ? panel.theme.menuRadius : panel.theme.radiusPanel
         border.width: 1
         border.color: panel.theme.line
         clip: true
@@ -121,6 +126,9 @@ PanelWindow {
             if (panel.confirmPower) {
                 panel.pendingPower = "";
                 panel.confirmPower = false;
+            } else if (panel.dropdown) {
+                panel.mode = "";
+                panel.backToControls();
             } else {
                 panel.mode = "";
             }
@@ -166,10 +174,24 @@ PanelWindow {
         ColumnLayout {
             id: body
             anchors.fill: parent
-            anchors.margins: 16
-            spacing: 10
+            anchors.margins: panel.dropdown ? panel.theme.menuInset : 16
+            spacing: panel.dropdown ? 0 : 10
+
+            RiceMenuLink {
+                visible: panel.dropdown
+                theme: panel.theme
+                face: panel.face
+                back: true
+                text: "Power"
+                onClicked: {
+                    panel.mode = "";
+                    panel.backToControls();
+                }
+            }
+            RiceMenuDivider { theme: panel.theme; visible: panel.dropdown }
 
             RowLayout {
+                visible: !panel.dropdown
                 Layout.fillWidth: true
                 spacing: 8
                 Layout.bottomMargin: 2
@@ -306,7 +328,7 @@ PanelWindow {
                 visible: !panel.confirmPower
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                readonly property int rowHeight: panel.mode === "wallpaper" ? 70 : (panel.mode === "power" ? 44 : 68)
+                readonly property int rowHeight: panel.mode === "wallpaper" ? 70 : (panel.mode === "power" ? 34 : 68)
                 implicitHeight: Math.min(350, Math.max(count, 1) * rowHeight)
                 clip: true
                 model: panel.mode === "power"
@@ -341,10 +363,10 @@ PanelWindow {
                         // Icon container for power actions
                         Rectangle {
                             visible: panel.mode === "power" && Boolean(modelData.icon)
-                            Layout.preferredWidth: 28
-                            Layout.preferredHeight: 28
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 18
                             radius: panel.theme.radiusControl
-                            color: panel.theme.tile
+                            color: "transparent"
                             Image {
                                 anchors.centerIn: parent
                                 source: modelData.icon ? Quickshell.shellPath("icons/mac-tahoe/" + modelData.icon) : ""
@@ -384,11 +406,11 @@ PanelWindow {
                             spacing: 3
                             Text {
                                 Layout.fillWidth: true
-                                text: modelData.name
+                                text: modelData.name + (modelData.confirm ? "…" : "")
                                 elide: Text.ElideRight
                                 color: panel.theme.ink
                                 font.family: panel.face
-                                font.pixelSize: 14
+                                font.pixelSize: panel.mode === "power" ? 13 : 14
                                 font.weight: Font.Medium
                             }
                             Text {
@@ -402,28 +424,11 @@ PanelWindow {
                             }
                         }
 
-                        // Hotkey badge (e.g. L, S, E, R, P)
-                        Row {
-                            visible: panel.mode === "power" && Boolean(modelData.key)
-                            spacing: 4
-                            Layout.alignment: Qt.AlignVCenter
-
-                            Rectangle {
-                                width: 22
-                                height: 22
-                                radius: panel.theme.radiusSmall
-                                color: panel.theme.tile
-                                border.width: 1
-                                border.color: panel.theme.line
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData.key || ""
-                                    color: panel.theme.muted
-                                    font.family: panel.face
-                                    font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                }
-                            }
+                        Text {
+                            visible: panel.mode === "power"
+                            text: modelData.key || ""
+                            color: panel.theme.muted
+                            font { family: panel.face; pixelSize: 12 }
                         }
                     }
 

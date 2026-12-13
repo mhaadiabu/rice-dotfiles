@@ -385,7 +385,7 @@ PanelWindow {
                 onOpenDesktop: root.child("desktop")
                 onOpenPower: {
                     root.settingsMenu = "";
-                    Qt.callLater(() => utilities.toggle("power"));
+                    Qt.callLater(() => utilities.toggle("power", root.height));
                 }
                 soundOnly: root.settingsMenu === "sound"
                 visible: root.settingsMenu === "controls" || root.settingsMenu === "sound"
@@ -477,6 +477,7 @@ PanelWindow {
         target: "controlCenter"
         function toggle(): void { root.openSettings("controls"); }
         function settings(): void { root.child("desktop"); }
+        function power(): void { controls.openPower(); }
         function wifi(): void { root.child("wifi"); }
         function sound(): void { root.child("sound"); }
         function back(): void { root.back(); }
@@ -530,6 +531,7 @@ FileView {
 
 RiceUtilities {
     id: utilities
+    onBackToControls: Qt.callLater(() => root.openSettings("controls"))
     face: root.face
     theme: appearanceTheme
     motionEnabled: controls.motionEnabled
