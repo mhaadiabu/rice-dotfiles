@@ -65,6 +65,7 @@ single-day events created in the shell. Other calendar files are read-only.
 
 The capture stack uses PyGObject to watch `~/Pictures/Screenshots`,
 `~/.config/openscreen/recordings` and `~/Videos/gpu-screenrecordings`.
+Capture previews stack at the top right, below any active app banner.
 Hover to expand the last three captures. Open uses the default app and
 Show in folder selects the file in Dolphin. Do Not Disturb silences the stack.
 
@@ -82,8 +83,10 @@ it tries Swaylock and then Hyprlock. The fallback screens do not offer reveal.
 ## Notifications
 
 Click a notification to run its default action. More shows clipped text and
-extra actions. Hovering pauses the banner timer. Swipe sideways or use × to
-dismiss. Click the clock to find earlier notifications.
+extra actions. Hovering pauses the banner timer. Click the clock to find
+earlier notifications. Swipe sideways, drag left or right, or use × to dismiss
+a banner, a capture preview, or a card in the notification center. Dismissing
+a preview leaves the saved file in place.
 
 ## Clipboard
 
