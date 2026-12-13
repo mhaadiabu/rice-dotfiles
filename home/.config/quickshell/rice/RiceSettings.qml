@@ -10,9 +10,9 @@ RiceMenuSurface {
     required property JsonAdapter options
     signal back()
     signal wallpaper()
-    implicitWidth: 368
-    implicitHeight: body.implicitHeight + theme.panelPadding * 2
-    radius: theme.radiusPanel
+    implicitWidth: theme.menuWidth
+    implicitHeight: body.implicitHeight + theme.menuInset * 2
+    radius: theme.menuRadius
     color: theme.surface
     border.color: theme.line
     MouseArea { anchors.fill: parent }
@@ -21,7 +21,7 @@ RiceMenuSurface {
         id: row
         required property string keyName
         Layout.fillWidth: true
-        implicitHeight: 38
+        implicitHeight: 34
         horizontalPadding: 12
         hoverEnabled: true
         HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -41,15 +41,15 @@ RiceMenuSurface {
                 font { family: panel.face; pixelSize: 13 }
             }
             Rectangle {
-                implicitWidth: 32
-                implicitHeight: 19
+                implicitWidth: 28
+                implicitHeight: 17
                 radius: 10
                 color: row.active ? panel.theme.accent : panel.theme.outline
                 Rectangle {
-                    x: row.active ? 15 : 2
+                    x: row.active ? 13 : 2
                     y: 2
-                    width: 15
-                    height: 15
+                    width: 13
+                    height: 13
                     radius: 8
                     color: "white"
                     Behavior on x {
@@ -63,13 +63,13 @@ RiceMenuSurface {
 
     ColumnLayout {
         id: body
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: panel.theme.panelPadding }
-        spacing: 8
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: panel.theme.menuInset }
+        spacing: 3
         RiceMenuLink { text: "Desktop settings"; back: true; theme: panel.theme; face: panel.face; onClicked: panel.back() }
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: rows.implicitHeight + 8
-            color: panel.theme.tile
+            color: "transparent"
             radius: panel.theme.radiusCard
             ColumnLayout {
                 id: rows
@@ -84,6 +84,6 @@ RiceMenuSurface {
                 Setting { text: "Reduce motion"; keyName: "reduceMotion" }
             }
         }
-        RiceMenuLink { text: "Wallpaper"; theme: panel.theme; face: panel.face; onClicked: panel.wallpaper() }
+        RiceMenuLink { glyph: "wallpaper"; text: "Wallpaper"; theme: panel.theme; face: panel.face; onClicked: panel.wallpaper() }
     }
 }

@@ -53,6 +53,23 @@ Canvas {
         }
 
         switch (glyph) {
+        case "back":
+            line([[10, 4.5], [6, 8.5], [10, 12.5]]);
+            break;
+        case "forward":
+            line([[6, 4.5], [10, 8.5], [6, 12.5]]);
+            break;
+        case "appearance":
+            ctx.beginPath();
+            ctx.arc(8.5, 8.5, 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(8.5, 8.5, 6, Math.PI / 2, 1.5 * Math.PI);
+            ctx.fill();
+            break;
+        case "bluetooth":
+            line([[4, 5], [12, 12], [8, 15], [8, 2], [12, 5], [4, 12]]);
+            break;
         case "search":
             ctx.beginPath();
             ctx.arc(7, 7, 5, 0, 2 * Math.PI);

@@ -1,24 +1,54 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Layouts
 
 Button {
     id: link
     required property RiceTheme theme
     required property string face
     property bool back: false
-    implicitHeight: 30
-    horizontalPadding: 8
+    property bool active: false
+    property bool forward: !back
+    property string glyph: ""
+    property string detail: ""
+    Layout.fillWidth: true
+    implicitHeight: 34
+    horizontalPadding: 11
     hoverEnabled: true
-    Accessible.name: back ? "Back to Control Center" : text
+    Accessible.name: back ? "Back to Control Center" : text + (detail ? ", " + detail : "")
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     background: Rectangle {
-        radius: link.theme.radiusControl
+        radius: 7
         color: link.hovered || link.visualFocus ? link.theme.hover : "transparent"
     }
-    contentItem: Text {
-        text: link.back ? "‹   " + link.text : link.text + "   ›"
-        verticalAlignment: Text.AlignVCenter
-        color: link.back ? link.theme.ink : link.theme.secondary
-        font { family: link.face; pixelSize: link.back ? 15 : 13; weight: Font.Medium }
+    contentItem: RowLayout {
+        spacing: 12
+        opacity: link.enabled ? 1 : 0.52
+        RiceBarGlyph {
+            visible: link.back || link.glyph !== ""
+            glyph: link.back ? "back" : link.glyph
+            ink: link.theme.secondary
+        }
+        Text {
+            text: link.text
+            Layout.fillWidth: true
+            color: link.theme.ink
+            elide: Text.ElideRight
+            font { family: link.face; pixelSize: 13; weight: Font.Medium }
+        }
+        Text {
+            visible: text.length > 0
+            Layout.maximumWidth: link.availableWidth * 0.46
+            text: link.detail
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: link.theme.muted
+            font { family: link.face; pixelSize: 12 }
+        }
+        RiceBarGlyph {
+            visible: link.forward
+            glyph: "forward"
+            ink: link.theme.muted
+        }
     }
 }

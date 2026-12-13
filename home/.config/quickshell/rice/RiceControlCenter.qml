@@ -33,8 +33,8 @@ FocusScope {
     signal openWifi()
     signal openPower()
 
-    implicitWidth: soundOnly && !nested ? 328 : 368
-    implicitHeight: contents.implicitHeight + theme.panelPadding * 2
+    implicitWidth: theme.menuWidth
+    implicitHeight: contents.implicitHeight + theme.menuInset * 2
     property bool systemMotion: true
     readonly property bool motionEnabled: systemMotion && !reduceMotion
 
@@ -152,68 +152,6 @@ FocusScope {
         }
     }
 
-    component Tile: Button {
-        id: tileButton
-        property string glyph
-        property string detail
-        property bool active: false
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        implicitHeight: 56
-        hoverEnabled: true
-        padding: 8
-        Accessible.name: text + ", " + detail
-
-        HoverHandler { enabled: tileButton.enabled; cursorShape: Qt.PointingHandCursor }
-
-        background: Rectangle {
-            radius: center.theme.radiusCard
-            color: tileButton.hovered ? center.theme.hover : center.theme.tile
-            Behavior on color { enabled: center.motionEnabled; ColorAnimation { duration: 110 } }
-            border.width: tileButton.visualFocus ? 1 : 0
-            border.color: center.theme.accent
-        }
-
-        contentItem: RowLayout {
-            spacing: 8
-            opacity: tileButton.enabled ? 1 : 0.65
-
-            Rectangle {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                radius: 16
-                color: tileButton.active ? center.theme.accent : center.theme.hover
-                Glyph {
-                    anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    glyph: tileButton.glyph
-                    tint: tileButton.active ? "white" : center.theme.ink
-                }
-
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 1
-                Text {
-                    Layout.fillWidth: true
-                    text: tileButton.text
-                    elide: Text.ElideRight
-                    color: center.theme.ink
-                    font { family: center.face; pixelSize: 13; weight: Font.Medium }
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: tileButton.detail
-                    elide: Text.ElideRight
-                    color: center.theme.muted
-                    font { family: center.face; pixelSize: 12 }
-                }
-            }
-        }
-    }
-
     component LevelSlider: Slider {
         id: slider
         Layout.fillWidth: true
@@ -229,7 +167,7 @@ FocusScope {
             x: slider.leftPadding
             y: (slider.height - height) / 2
             width: slider.availableWidth
-            height: 6
+            height: 4
             radius: height / 2
             color: center.theme.hover
             border.width: slider.visualFocus ? 1 : 0
@@ -238,14 +176,14 @@ FocusScope {
                 width: slider.handle.x - slider.leftPadding + slider.handle.width / 2
                 height: parent.height
                 radius: parent.radius
-                color: slider.enabled ? center.theme.accent : center.theme.tile
+                color: slider.enabled ? center.theme.secondary : center.theme.tile
             }
         }
 
         handle: Rectangle {
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
             y: (slider.height - height) / 2
-            width: 16
+            width: 13
             height: width
             border.color: "#26000000"
             radius: height / 2
@@ -254,7 +192,6 @@ FocusScope {
         }
     }
 
-    // Rounded group with the shared inner padding; children stack vertically.
     component Label: Text {
         color: center.theme.ink
         font { family: center.face; pixelSize: 13; weight: Font.Medium }
@@ -278,103 +215,80 @@ FocusScope {
         id: panel
         anchors.fill: parent
         motionEnabled: center.motionEnabled
-        radius: center.theme.radiusPanel
+        radius: center.theme.menuRadius
         color: center.theme.surface
-        border.color: center.theme.hover
+        border.color: center.theme.line
         border.width: 1
 
         ColumnLayout {
             id: contents
-            anchors { top: parent.top; left: parent.left; right: parent.right; margins: center.theme.panelPadding }
-            spacing: center.theme.gap
-
-            RowLayout {
-                visible: !center.soundOnly
-                Label {
-                    Layout.fillWidth: true
-                    text: "Control Center"
-                    font.pixelSize: 15
-                }
-                RiceMenuLink {
-                    face: center.face
-                    theme: center.theme
-                    text: "Settings"
-                    onClicked: center.openDesktop()
-                }
-                Button {
-                    id: powerButton
-                    implicitWidth: 28
-                    implicitHeight: 26
-                    padding: 0
-                    hoverEnabled: true
-                    Accessible.name: "Power"
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    background: Rectangle {
-                        radius: center.theme.radiusControl
-                        color: powerButton.hovered || powerButton.visualFocus ? center.theme.hover : "transparent"
-                        border.width: powerButton.visualFocus ? 1 : 0
-                        border.color: center.theme.accent
-                    }
-                    contentItem: RiceBarGlyph {
-                        glyph: "power"
-                        ink: center.theme.ink
-                    }
-                    onClicked: center.openPower()
-                }
-            }
+            anchors { top: parent.top; left: parent.left; right: parent.right; margins: center.theme.menuInset }
+            spacing: 0
 
             RiceMenuLink {
-                visible: center.soundOnly && center.nested
-                theme: center.theme
                 face: center.face
+                theme: center.theme
+                forward: false
+                visible: center.soundOnly && center.nested
                 back: true
                 text: "Sound"
                 onClicked: center.back()
             }
 
-            GridLayout {
+            ColumnLayout {
                 Layout.fillWidth: true
                 visible: !center.soundOnly
-                columns: 2
-                columnSpacing: 8
-                rowSpacing: 8
-
-                Tile {
-                    text: "Wi-Fi   ›"
-                    glyph: "network-wireless-signal-excellent-symbolic"
+                spacing: 0
+                RiceMenuLink {
+                    face: center.face
+                    theme: center.theme
+                    forward: true
+                    text: "Wi-Fi"
+                    glyph: "wifi"
                     enabled: center.wifiDevice !== null && Networking.wifiHardwareEnabled && !hotspotAction.running
                     active: Networking.wifiEnabled && Networking.wifiHardwareEnabled
                     detail: active ? center.networkName || "On" : enabled ? "Off" : "Unavailable"
                     onClicked: center.openWifi()
                 }
-                Tile {
+                RiceMenuLink {
+                    face: center.face
+                    theme: center.theme
+                    forward: false
                     text: "Bluetooth"
-                    glyph: "bluetooth-active-symbolic"
+                    glyph: "bluetooth"
                     visible: center.bluetooth !== null
                     active: center.bluetooth?.enabled ?? false
                     detail: active ? "On" : "Off"
                     onClicked: center.bluetooth.enabled = !center.bluetooth.enabled
                 }
-                Tile {
+                RiceMenuLink {
+                    face: center.face
+                    theme: center.theme
+                    forward: false
                     text: "Hotspot"
-                    glyph: "network-wireless-hotspot-symbolic"
+                    glyph: "hotspot"
                     enabled: center.wifiDevice !== null && Networking.wifiEnabled && Networking.wifiHardwareEnabled && !hotspotAction.running
                     active: center.hotspot
                     detail: hotspotAction.running && hotspotAction.action !== "copy" ? "Working…"
                         : active ? "On" : enabled ? "Off" : "Wi-Fi required"
                     onClicked: center.runHotspot(active ? "off" : "on")
                 }
-                Tile {
+                RiceMenuLink {
+                    face: center.face
+                    theme: center.theme
+                    forward: false
                     text: "Do Not Disturb"
-                    glyph: "weather-clear-night-symbolic"
+                    glyph: "dnd"
                     active: center.dnd
                     detail: active ? "On" : "Off"
                     onClicked: center.toggleDnd()
                 }
-                Tile {
-                    Layout.columnSpan: center.bluetooth ? 2 : 1
+                RiceMenuLink {
+                    face: center.face
+                    theme: center.theme
+                    forward: false
                     text: "Appearance"
-                    glyph: "appearance-symbolic"
+                    glyph: "appearance"
                     active: center.theme.dark
                     enabled: !appearance.running
                     detail: center.theme.dark ? "Dark" : "Light"
@@ -393,18 +307,15 @@ FocusScope {
                 onClicked: center.runHotspot("copy")
             }
 
-            RiceCard {
-                theme: center.theme
-                visible: !center.soundOnly
+            RiceMenuDivider { theme: center.theme; visible: !center.soundOnly || center.nested }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 8
+                Layout.rightMargin: 10
+                spacing: 1
                 RowLayout {
-                    Label { Layout.fillWidth: true; text: "Brightness" }
-                    Text {
-                        text: center.brightness < 0 ? "Unavailable" : center.brightness + "%"
-                        color: center.theme.muted
-                        font { family: center.face; pixelSize: 12 }
-                    }
-                }
-                RowLayout {
+                    visible: !center.soundOnly
                     spacing: 8
                     Item {
                         Layout.preferredWidth: 24
@@ -425,22 +336,10 @@ FocusScope {
                             center.applyBrightness();
                         }
                     }
-                }
-            }
-
-            RiceCard {
-                theme: center.theme
-                RowLayout {
-                    Label { Layout.fillWidth: true; text: center.soundOnly && center.nested ? "Volume" : "Sound" }
-                    RiceMenuLink {
-                        visible: !center.soundOnly
-                        theme: center.theme
-                        face: center.face
-                        text: "Output"
-                        onClicked: center.openSound()
-                    }
                     Text {
-                        text: !center.audio ? "No output" : center.audio.muted ? "Muted" : Math.round(center.audio.volume * 100) + "%"
+                        Layout.preferredWidth: 38
+                        horizontalAlignment: Text.AlignRight
+                        text: center.brightness < 0 ? "–" : center.brightness + "%"
                         color: center.theme.muted
                         font { family: center.face; pixelSize: 12 }
                     }
@@ -476,7 +375,42 @@ FocusScope {
                         value: (center.audio?.volume ?? 0) * 100
                         onMoved: if (center.audio) center.audio.volume = value / 100
                     }
+                    Text {
+                        Layout.preferredWidth: 38
+                        horizontalAlignment: Text.AlignRight
+                        text: !center.audio ? "–" : center.audio.muted ? "Muted" : Math.round(center.audio.volume * 100) + "%"
+                        color: center.theme.muted
+                        font { family: center.face; pixelSize: 12 }
+                    }
                 }
+            }
+
+            RiceMenuLink {
+                face: center.face
+                theme: center.theme
+                forward: true
+                visible: !center.soundOnly
+                text: "Sound output"
+                onClicked: center.openSound()
+            }
+            RiceMenuDivider { theme: center.theme }
+            RiceMenuLink {
+                face: center.face
+                theme: center.theme
+                forward: true
+                visible: !center.soundOnly
+                text: "Desktop settings"
+                glyph: "controls"
+                onClicked: center.openDesktop()
+            }
+            RiceMenuLink {
+                face: center.face
+                theme: center.theme
+                forward: false
+                visible: !center.soundOnly
+                text: "Power…"
+                glyph: "power"
+                onClicked: center.openPower()
             }
 
             Label {
@@ -489,21 +423,21 @@ FocusScope {
                 Layout.fillWidth: true
                 visible: center.soundOnly && center.outputs.length > 0
                 spacing: 6
-                Label { Layout.leftMargin: 2; text: "Output" }
+                Label { Layout.leftMargin: 10; text: "Output"; color: center.theme.muted }
 
                 // Rows sit 4px inside the card, so their radius is the card's minus 4.
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: outputList.implicitHeight + 8
                     radius: center.theme.radiusCard
-                    color: center.theme.tile
+                    color: "transparent"
 
                     RiceListView {
                         id: outputList
                         x: 4
                         y: 4
                         width: parent.width - 8
-                        implicitHeight: Math.min(count, 6) * 38
+                        implicitHeight: Math.min(count, 6) * 34
                         clip: true
                         model: center.outputs
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
@@ -516,7 +450,7 @@ FocusScope {
                             required property var modelData
                             required property int index
                             width: ListView.view.width
-                            height: 38
+                            height: 34
                             onActiveFocusChanged: if (activeFocus) outputList.currentIndex = index
                             hoverEnabled: true
                             horizontalPadding: 10

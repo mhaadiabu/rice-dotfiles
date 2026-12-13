@@ -22,8 +22,8 @@ FocusScope {
 
     required property bool nested
     signal back()
-    implicitWidth: nested ? 368 : 328
-    implicitHeight: contents.implicitHeight + theme.panelPadding * 2
+    implicitWidth: theme.menuWidth
+    implicitHeight: contents.implicitHeight + theme.menuInset * 2
     required property bool motionEnabled
 
     function supportsPassword(network) {
@@ -176,14 +176,15 @@ FocusScope {
     RiceMenuSurface {
         anchors.fill: parent
         color: wifi.theme.surface
-        radius: wifi.theme.radiusPanel
+        border.color: wifi.theme.line
+        radius: wifi.theme.menuRadius
         motionEnabled: wifi.motionEnabled
 
         ColumnLayout {
             id: contents
-            x: wifi.theme.panelPadding
-            y: wifi.theme.panelPadding
-            width: parent.width - wifi.theme.panelPadding * 2
+            x: wifi.theme.menuInset
+            y: wifi.theme.menuInset
+            width: parent.width - wifi.theme.menuInset * 2
             spacing: wifi.theme.gap
 
             RowLayout {
@@ -249,9 +250,9 @@ FocusScope {
             Rectangle {
                 visible: wifi.radioOn && wifi.connectedNetwork !== null
                 Layout.fillWidth: true
-                Layout.preferredHeight: 52
+                Layout.preferredHeight: 46
                 color: wifi.theme.card
-                radius: wifi.theme.radiusCard
+                radius: 8
 
                 RowLayout {
                     anchors.fill: parent
@@ -283,9 +284,10 @@ FocusScope {
                 visible: wifi.radioOn && wifi.adapter !== null && wifi.phase === "idle"
                 spacing: 6
 
-                Caption { Layout.leftMargin: 2; text: "Nearby networks"; font.weight: Font.DemiBold }
+                Caption { Layout.leftMargin: 11; text: "Nearby networks"; font.pixelSize: 12 }
                 Caption {
                     Layout.fillWidth: true
+                    Layout.leftMargin: 11
                     visible: nearby.count === 0
                     text: scanWait.running ? "Looking for networks…" : "No other networks found"
                 }
@@ -294,8 +296,7 @@ FocusScope {
                     Layout.fillWidth: true
                     Layout.preferredHeight: nearby.height + 8
                     visible: nearby.count > 0
-                    radius: wifi.theme.radiusCard
-                    color: wifi.theme.card
+                    color: "transparent"
 
                 RiceListView {
                     id: nearby
