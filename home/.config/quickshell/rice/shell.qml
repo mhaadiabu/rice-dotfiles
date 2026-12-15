@@ -46,6 +46,9 @@ PanelWindow {
     readonly property string batteryLevel: batteryPresent ? batteryPercent + "%" : "--"
     readonly property WifiDevice wifiDevice: Networking.devices.values.find(device => device.type === DeviceType.Wifi) ?? null
     readonly property WifiNetwork connectedWifi: wifiDevice?.networks.values.find(network => network.connected) ?? null
+    readonly property WiredDevice wiredDevice: Networking.devices.values.find(device =>
+        device.type === DeviceType.Wired && device.connected)
+        ?? Networking.devices.values.find(device => device.type === DeviceType.Wired) ?? null
     readonly property PwNodeAudio audio: Pipewire.defaultAudioSink?.audio ?? null
     property string settingsMenu: ""
     RiceTheme { id: appearanceTheme }
@@ -319,6 +322,7 @@ PanelWindow {
         BackgroundEffect.blurRegion: Region {
             item: root.settingsMenu === "notifications" ? notificationCenter.menuItem
                 : root.settingsMenu === "desktop" ? desktopSettings
+                : root.settingsMenu === "wired" ? wired
                 : root.settingsMenu === "wifi" ? networks : controls
             radius: root.settingsMenu === "notifications" ? appearanceTheme.radiusPanel : appearanceTheme.menuRadius
         }
@@ -371,6 +375,19 @@ PanelWindow {
                 visible: root.settingsMenu === "wifi"
             }
 
+            RiceWired {
+                id: wired
+                device: root.wiredDevice
+                nested: root.fromControls
+                onBack: root.back()
+                x: parent.width - width - appearanceTheme.popoverSide
+                y: appearanceTheme.popoverTop
+                face: root.face
+                theme: appearanceTheme
+                motionEnabled: controls.motionEnabled
+                visible: root.settingsMenu === "wired"
+            }
+
             RiceControlCenter {
                 id: controls
                 theme: appearanceTheme
@@ -385,6 +402,7 @@ PanelWindow {
                 reduceMotion: options.reduceMotion
                 onBack: root.back()
                 onOpenWifi: root.child("wifi")
+                onOpenWired: root.child("wired")
                 onOpenSound: root.child("sound")
                 onOpenDesktop: root.child("desktop")
                 onOpenPower: {
@@ -484,6 +502,7 @@ PanelWindow {
         function settings(): void { root.child("desktop"); }
         function power(): void { controls.openPower(); }
         function wifi(): void { root.child("wifi"); }
+        function wired(): void { root.child("wired"); }
         function sound(): void { root.child("sound"); }
         function back(): void { root.back(); }
         function toggleSound(): void { root.openSettings("sound"); }

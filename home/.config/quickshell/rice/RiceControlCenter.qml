@@ -28,6 +28,19 @@ FocusScope {
     readonly property BluetoothAdapter bluetooth: Bluetooth.defaultAdapter
     property bool hotspot: false
     readonly property string networkName: wifiDevice?.networks.values.find(network => network.connected)?.name ?? ""
+    readonly property WiredDevice wiredDevice: Networking.devices.values.find(device =>
+        device.type === DeviceType.Wired && device.connected)
+        ?? Networking.devices.values.find(device => device.type === DeviceType.Wired) ?? null
+    readonly property bool wiredConnected: wiredDevice?.connected ?? false
+    readonly property string wiredDetail: {
+        const device = wiredDevice;
+        if (!device) return "Unavailable";
+        if (device.connected) return "Connected";
+        if (device.state === ConnectionState.Connecting) return "Connecting…";
+        if (device.state === ConnectionState.Disconnecting) return "Disconnecting…";
+        if (!device.hasLink) return "Unplugged";
+        return "Disconnected";
+    }
     signal toggleDnd()
     required property bool nested
     required property bool reduceMotion
@@ -35,6 +48,7 @@ FocusScope {
     signal openDesktop()
     signal openSound()
     signal openWifi()
+    signal openWired()
     signal openPower()
 
     implicitWidth: theme.menuWidth
@@ -289,6 +303,17 @@ FocusScope {
                     active: center.bluetooth?.enabled ?? false
                     detail: center.bluetooth === null ? "Unavailable" : active ? "On" : "Off"
                     onClicked: if (center.bluetooth) center.bluetooth.enabled = !center.bluetooth.enabled
+                }
+                RiceMenuLink {
+                    face: center.face
+                    theme: center.theme
+                    forward: true
+                    text: "Wired"
+                    glyph: "wired"
+                    enabled: center.wiredDevice !== null
+                    active: center.wiredConnected
+                    detail: center.wiredDetail
+                    onClicked: center.openWired()
                 }
                 RiceMenuLink {
                     face: center.face
