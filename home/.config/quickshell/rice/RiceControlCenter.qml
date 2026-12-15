@@ -285,10 +285,10 @@ FocusScope {
                     forward: false
                     text: "Bluetooth"
                     glyph: "bluetooth"
-                    visible: center.bluetooth !== null
+                    enabled: center.bluetooth !== null
                     active: center.bluetooth?.enabled ?? false
-                    detail: active ? "On" : "Off"
-                    onClicked: center.bluetooth.enabled = !center.bluetooth.enabled
+                    detail: center.bluetooth === null ? "Unavailable" : active ? "On" : "Off"
+                    onClicked: if (center.bluetooth) center.bluetooth.enabled = !center.bluetooth.enabled
                 }
                 RiceMenuLink {
                     face: center.face
