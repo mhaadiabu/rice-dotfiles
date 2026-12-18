@@ -17,11 +17,15 @@ FocusScope {
     implicitHeight: contents.implicitHeight + theme.menuInset * 2
 
     property var info: ({})
+    property string infoDevice: ""
     property string feedback: ""
+    property string readError: ""
     readonly property var profile: info.profile ?? null
+    readonly property bool infoReady: !!device && infoDevice === device.name
     readonly property bool connected: device?.connected ?? false
     readonly property bool hasLink: device?.hasLink ?? false
     readonly property bool busy: action.running
+    readonly property string statusText: feedback || readError || (busy ? "Working…" : "")
     readonly property int linkSpeed: device?.linkSpeed ?? 0
     readonly property string stateText: !device ? "No wired adapter"
         : connected ? "Connected"
@@ -36,20 +40,23 @@ FocusScope {
     }
 
     function refresh() {
-        if (!device) return;
+        if (!device) {
+            info = {};
+            infoDevice = "";
+            return;
+        }
         if (reader.running) { reader.pending = true; return; }
+        reader.deviceName = device.name;
         reader.command = ["python3", Quickshell.shellPath("wired-info.py"), device.name];
         reader.running = true;
     }
 
     function toggleConnection() {
-        if (busy || !device || !connected && !hasLink) return;
+        if (busy || !infoReady || !device || (!connected && !hasLink)) return;
         feedback = "";
         const uuid = info.uuid || profile?.uuid || "";
         if (connected) {
-            action.command = uuid
-                ? ["nmcli", "-w", "20", "connection", "down", "uuid", uuid]
-                : ["nmcli", "-w", "20", "device", "disconnect", device.name];
+            action.command = ["nmcli", "-w", "20", "device", "disconnect", device.name];
         } else {
             action.command = uuid
                 ? ["nmcli", "-w", "20", "connection", "up", "uuid", uuid]
@@ -60,7 +67,7 @@ FocusScope {
     }
 
     function toggleAutoConnect() {
-        if (busy || !profile) return;
+        if (busy || !infoReady || !profile) return;
         feedback = "";
         action.command = ["nmcli", "connection", "modify", "uuid", profile.uuid,
             "connection.autoconnect", profile.auto ? "no" : "yes"];
@@ -71,7 +78,13 @@ FocusScope {
     onVisibleChanged: {
         if (visible) { forceActiveFocus(); feedback = ""; refresh(); }
     }
-    onDeviceChanged: if (visible) refresh()
+    onDeviceChanged: {
+        info = {};
+        infoDevice = "";
+        readError = "";
+        feedback = "";
+        if (visible) refresh();
+    }
 
     Connections {
         target: wired.device
@@ -83,11 +96,20 @@ FocusScope {
 
     Process {
         id: reader
+        property string deviceName: ""
         property bool pending: false
         stdout: StdioCollector {
             onStreamFinished: {
-                try { wired.info = JSON.parse(text); }
-                catch (error) { wired.feedback = "Couldn’t read wired settings."; }
+                if (wired.device?.name !== reader.deviceName) return;
+                try {
+                    const data = JSON.parse(text);
+                    if (data.device !== reader.deviceName) return;
+                    wired.info = data;
+                    wired.infoDevice = reader.deviceName;
+                    wired.readError = "";
+                } catch (error) {
+                    wired.readError = "Couldn’t read wired settings.";
+                }
             }
         }
         onExited: if (pending) { pending = false; Qt.callLater(wired.refresh); }
@@ -237,11 +259,11 @@ FocusScope {
             Text {
                 Layout.fillWidth: true
                 Layout.margins: 10
-                visible: !!text
+                visible: wired.statusText.length > 0
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
-                text: wired.feedback || (wired.busy ? "Working…" : "")
-                color: wired.feedback ? wired.theme.error : wired.theme.secondary
+                text: wired.statusText
+                color: wired.feedback || wired.readError ? wired.theme.error : wired.theme.secondary
                 font { family: wired.face; pixelSize: 13 }
             }
         }
