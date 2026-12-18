@@ -54,6 +54,10 @@ Sound uses `pactl` with PipeWire Pulse. Select Sound output to change
 devices or inspect disconnected ports. Wi-Fi uses NetworkManager and
 `nmcli`. Install `iw` for the band and link speed. Click the connected
 network for details or search Saved networks to manage auto-join.
+Bluetooth uses BlueZ and stays listed as Unavailable when no adapter is
+present. Select Wired to inspect the Ethernet profile, cable state, link
+speed, IP address and router, or to change auto-connect and connect or
+disconnect.
 
 ## Calendar and captures
 
